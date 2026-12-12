@@ -6,6 +6,7 @@ import { LANGS, type Lang, type SituationCard } from "@/lib/types";
 import { Badge } from "@/components/ui";
 import { useT, useUiLang } from "@/lib/i18n";
 import { cardText } from "@/lib/scenarios/ro";
+import { SocialDrafts } from "@/components/ops/SocialDrafts";
 
 /** One situation card: what happened, the options, the 5-language message, and the one button. */
 export function DecisionCard({ card: c, time, minute, sentAt }: { card: SituationCard; time: string; minute: number; sentAt?: string }) {
@@ -127,6 +128,7 @@ export function DecisionCard({ card: c, time, minute, sentAt }: { card: Situatio
         </p>
       )}
       {done && internal && <p className="mt-2 text-sm text-[#245f91]">{t.acknowledged}</p>}
+      <SocialDrafts card={c} ui={ui} />
     </article>
   );
 }
