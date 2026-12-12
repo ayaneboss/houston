@@ -8,7 +8,7 @@ import type { Action, HoustonState } from "./types";
 /**
  * Shared live state for /ops, /wall and /phone.
  *
- * - With NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY set: one row in
+ * - With NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set: one row in
  *   `houston_state` is the source of truth and Supabase Realtime pushes every change to
  *   every device (the jury's phones).
  * - Without them: BroadcastChannel + localStorage keep tabs of one browser in sync
@@ -17,7 +17,8 @@ import type { Action, HoustonState } from "./types";
  */
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// Publishable key (sb_publishable_…, Supabase's new name for the anon key); the old anon key also works.
+const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const TABLE = "houston_state";
 const KEY = "houston:state:v3";
 
