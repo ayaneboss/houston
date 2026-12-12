@@ -97,3 +97,7 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   .pulse, .rise { animation: none; }
 }
+
+html {
+  scroll-behavior: smooth;
+}
