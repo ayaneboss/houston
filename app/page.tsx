@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { Eyebrow, Logo } from "@/components/ui";
 import { ScrollVideo } from "@/components/hero/ScrollVideo";
+import { IMPACT } from "@/lib/crowd/impact";
 
 /* Public landing page: explains Houston, with the story video as the hero and a link
    to the live ops dashboard. */
 
 const NAV = [
+  { href: "#try", label: "Try it" },
   { href: "#how", label: "How it works" },
   { href: "#features", label: "Features" },
   { href: "#demo", label: "Demo" },
@@ -90,6 +92,50 @@ function SectionHead({ eyebrow, title, text }: { eyebrow: string; title: string;
   );
 }
 
+const TRY: { n: string; title: string; text: string; href?: string; cta?: string }[] = [
+  {
+    n: "1",
+    title: "Open the dashboard",
+    text: "Press ▶ Play the night. Houston runs the festival night at 60× and stops at every decision, or jump straight to the storm.",
+    href: "/ops",
+    cta: "Open the dashboard",
+  },
+  {
+    n: "2",
+    title: "Scan the code with your phone",
+    text: "The QR code on the dashboard turns your phone into a festival-goer's phone in the same private room. Safety alerts buzz.",
+  },
+  {
+    n: "3",
+    title: "Approve, and watch it land",
+    text: "Open the LED wall and the stage screens from the dashboard header. One approval reaches all of them, and the card shows which screens got it and how fast.",
+  },
+];
+
+const hm = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+const SAFETY: { label: string; with: string; without: string }[] = [
+  { label: "Site empty after the last set", with: hm(IMPACT.exit.with.emptyMin), without: hm(IMPACT.exit.without.emptyMin) },
+  { label: "Longest wait at a gate", with: `${IMPACT.exit.with.worstWaitMin} min`, without: `${IMPACT.exit.without.worstWaitMin} min` },
+  { label: "Medics reach an SOS", with: `${IMPACT.sos.with.medicMin} min`, without: `${IMPACT.sos.without.medicMin} min` },
+  {
+    label: "Fullest shelter when the storm hits",
+    with: `${Math.round(IMPACT.storm.with.fullestShare * 100)}%`,
+    without: `${Math.round(IMPACT.storm.without.fullestShare * 100)}%`,
+  },
+];
+
+const REAL = [
+  "Live aircraft positions for the artists' flights (adsb.lol, public ADS-B)",
+  "Live weather at Costinești, checked every 5 minutes (Open-Meteo)",
+  "Sync across every device in a room, with delivery receipts from each screen",
+  "Your phone, the LED wall and the stage screens, all in the browser",
+];
+const SIMULATED = [
+  "The 2027 night itself: the lineup and NOVA are invented",
+  "Road traffic, parking and gate scans",
+  "The crowd: 150,000 people modelled on this site",
+];
+
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
@@ -119,6 +165,81 @@ export default function Home() {
       <div id="demo" className="pb-28">
         <ScrollVideo />
       </div>
+
+      {/* Try it */}
+      <section id="try" className="scroll-mt-28 px-4 pb-28">
+        <SectionHead
+          eyebrow="Try it yourself"
+          title="Run the whole night in two minutes"
+          text="No sign-in. Every visitor gets a private room, so nothing you approve shows up on anyone else's screens."
+        />
+        <div className="mx-auto mt-14 grid max-w-6xl gap-4 lg:grid-cols-3">
+          {TRY.map((x) => (
+            <div key={x.n} className="glass flex flex-col rounded-phi-5 p-7">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-mono text-sm font-semibold text-paper">{x.n}</span>
+              <h3 className="font-display mt-6 text-2xl font-semibold tracking-tight">{x.title}</h3>
+              <p className="mt-3 flex-1 leading-relaxed text-ink-2">{x.text}</p>
+              {x.href && (
+                <a
+                  href={x.href}
+                  className="group mt-6 inline-flex w-fit items-center gap-1.5 rounded-full bg-flare px-5 py-2.5 text-[15px] font-semibold text-ink transition hover:bg-[#eeb162]"
+                >
+                  {x.cta} <span className="transition group-hover:translate-x-0.5">→</span>
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="mx-auto mt-4 grid max-w-6xl gap-4 lg:grid-cols-5">
+          <div className="glass rounded-phi-5 p-8 lg:col-span-3">
+            <h3 className="font-display text-2xl font-semibold tracking-tight">With Houston, and without</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-3">
+              The same crowd of 150,000 on this site, the same random start, run twice. A model, not a forecast.
+            </p>
+            <div className="mt-6 overflow-hidden rounded-phi-4 ring-1 ring-ink/[.06]">
+              <div className="grid grid-cols-[1fr_7.5rem_7.5rem] bg-ink/[.04] px-4 py-2 font-mono text-[11px] tracking-wider text-ink-3 uppercase">
+                <span />
+                <span className="text-right text-signal">Houston</span>
+                <span className="text-right">Without</span>
+              </div>
+              {SAFETY.map((r) => (
+                <div key={r.label} className="grid grid-cols-[1fr_7.5rem_7.5rem] items-baseline border-t border-ink/[.06] bg-white/40 px-4 py-3">
+                  <span className="text-sm text-ink">{r.label}</span>
+                  <span className="text-right font-mono text-lg font-semibold text-ink tabular-nums">{r.with}</span>
+                  <span className="text-right font-mono text-lg text-ink-3 tabular-nums">{r.without}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+              <a href="/crowd" className="text-signal hover:underline">Watch the crowd model ↗</a>
+              <a href="/report" className="text-signal hover:underline">Night report ↗</a>
+            </div>
+          </div>
+
+          <div className="glass rounded-phi-5 p-8 lg:col-span-2">
+            <h3 className="font-display text-2xl font-semibold tracking-tight">What&apos;s real, what&apos;s simulated</h3>
+            <div className="mt-5 font-mono text-[11px] tracking-wider text-[#2f7a4a] uppercase">Real today</div>
+            <ul className="mt-2 space-y-2 text-sm leading-snug text-ink">
+              {REAL.map((x) => (
+                <li key={x} className="flex gap-2">
+                  <span className="text-[#2f7a4a]">●</span>
+                  {x}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 font-mono text-[11px] tracking-wider text-ink-3 uppercase">Simulated, by design</div>
+            <ul className="mt-2 space-y-2 text-sm leading-snug text-ink-2">
+              {SIMULATED.map((x) => (
+                <li key={x} className="flex gap-2">
+                  <span className="text-ink-3">○</span>
+                  {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       {/* How it works */}
       <section id="how" className="scroll-mt-28 px-4 pb-28">

@@ -2,6 +2,37 @@
 
 Live mission control for NIBIRU and Beach, Please! (HackStage, challenge 04 · Live & Festivals).
 
+## Try it in two minutes
+
+Live: **https://houston-app-kappa.vercel.app** (no sign-in; every visitor gets a private room).
+
+1. Open **`/ops`** and press **▶ Play the night**. The night runs at 60× and stops at every
+   decision. Or jump straight to the late headliner, the storm or the exit.
+2. Scan the QR code on the dashboard with your phone: it becomes a festival-goer's phone in
+   your room. Safety alerts are pinned in red and buzz.
+3. Open the LED wall and the stage screens from the dashboard header, then press **Approve**.
+   Every screen updates at once, and the card shows which screens got it and how fast.
+4. When the night ends, read the **night report** (`/report`): what you sent, how fast, and
+   the crowd model with and without Houston.
+
+| | With Houston | Without |
+|---|---|---|
+| Site empty after the last set | 1 h 48 min | 2 h 26 min |
+| Longest wait at a gate | 24 min | 119 min |
+| Medics reach an SOS | 1.5 min | 2.5 min |
+| Fullest shelter when the storm hits | 125% of capacity | 243% |
+
+Simulated: the same crowd of 150,000 on this site (3,000 agents × 50 people, seed 7), run
+twice. Reproduce with `bun scripts/impact.ts`; a test fails if the table and the model drift.
+
+**Real today:** live aircraft positions (adsb.lol, public ADS-B), live weather at Costinești
+(Open-Meteo), sync and delivery receipts across devices (Supabase Realtime).
+**Simulated, by design:** the 2027 night (the lineup and NOVA are invented), traffic,
+parking, gate scans and the crowd.
+
+**Tools and data:** Next.js, Supabase, adsb.lol (ODbL), Open-Meteo, Claude Code,
+Higgsfield/Kling (the landing animation is AI-assisted and labelled as such).
+
 ```bash
 npm install
 npm run dev   # http://localhost:3000
@@ -12,8 +43,11 @@ npm run dev   # http://localhost:3000
 | `/ops`   | Ops console: clock, signals, situation cards, Approve |
 | `/wall`  | Mock LED wall, cycles the latest message in RO/EN/BG/HU/DE |
 | `/phone` | Visitor phone: live updates, language picker       |
+| `/venue` | Every LED screen on the main stage, as the crowd sees it |
+| `/crowd` | Crowd model: 150,000 people, five scenes with and without Houston |
+| `/report`| Night report: this room's night, and the model with and without Houston |
 
-All three read one shared state (`lib/store.ts`, reducer in `lib/reducer.ts`).
+All of them read one shared state (`lib/store.ts`, reducer in `lib/reducer.ts`).
 
 - **Supabase set** (`.env.local`, see `.env.example`, run `supabase/setup.sql` once): every
   device updates live. Add `?room=name` to all three URLs for a separate demo room.
