@@ -7,6 +7,8 @@ import { RECORDED_SOURCE, jetAt, routeLine } from "@/lib/geo/track";
 import { formatTime } from "@/lib/reducer";
 import { useT, useUiLang, type Str } from "@/lib/i18n";
 import { placeName } from "@/lib/scenarios/ro";
+import { dispatch } from "@/lib/store";
+import { flightCard } from "@/lib/watch";
 import { Badge } from "@/components/ui";
 import { CorridorMap, type MapJet } from "./Maps";
 import { Panel, SourceTag } from "./bits";
@@ -68,8 +70,13 @@ export function Arrivals({ minutes }: { minutes: number }) {
     const load = () =>
       fetch(`/api/live/aircraft?q=${encodeURIComponent(locked)}`)
         .then((r) => r.json())
-        .then((d) => !stop && setLive({ ac: d.aircraft ?? null, note: d.note ?? d.error, at: Date.now() }))
-        .catch(() => !stop && setLive({ ac: null, note: "Live source unreachable", at: Date.now() }))
+        .then((d) => {
+          if (stop) return;
+          // a slow or rate-limited source keeps the last real position (with its own time) on screen
+          if (!d.ok) setLive((p) => (p?.ac ? p : { ac: null, note: d.error, at: Date.now() }));
+          else setLive({ ac: d.aircraft ?? null, note: d.note, at: Date.now() });
+        })
+        .catch(() => !stop && setLive((p) => (p?.ac ? p : { ac: null, note: "Live source unreachable", at: Date.now() })))
         .finally(() => !stop && setBusy(false));
     load();
     const id = setInterval(load, 20_000);
@@ -79,11 +86,12 @@ export function Arrivals({ minutes }: { minutes: number }) {
     };
   }, [locked]);
 
-  const lockOn = (q: string) => {
+  // seed: the aircraft as the "jets in the air" list just saw it, so it shows at once
+  const lockOn = (q: string, seed?: LiveAc) => {
     const v = q.trim().toUpperCase();
     if (!v) return;
-    setBusy(true);
-    setLive(null);
+    setBusy(!seed);
+    setLive(seed ? { ac: seed, at: Date.now() } : null);
     setLocked(v);
     setPicks(null);
   };
@@ -198,7 +206,7 @@ export function Arrivals({ minutes }: { minutes: number }) {
                 key={j.hex}
                 onClick={() => {
                   setQuery(j.reg ?? j.hex);
-                  lockOn(j.reg ?? j.hex);
+                  lockOn(j.hex, j);
                 }}
                 className="rounded-full bg-white/70 px-3 py-1 font-mono text-xs text-ink ring-1 ring-ink/10 hover:ring-signal/60"
               >
@@ -225,6 +233,16 @@ export function Arrivals({ minutes }: { minutes: number }) {
                   </>
                 )}
                 <span className="ml-2 font-mono text-xs text-ink-3">{t.updated} {formatTime(new Date(live.at).getHours() * 60 + new Date(live.at).getMinutes())}</span>
+                <button
+                  onClick={() => {
+                    const now = Date.now();
+                    const made = flightCard(live.ac!, now);
+                    dispatch({ type: "card/add", card: made.card, event: made.event, nowMs: now });
+                  }}
+                  className="ml-3 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-paper hover:bg-[#241d4d]"
+                >
+                  {t.draftArrival}
+                </button>
               </p>
             )}
             {live && !live.ac && (

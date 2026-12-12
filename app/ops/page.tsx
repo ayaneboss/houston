@@ -15,6 +15,7 @@ import { Arrivals } from "@/components/ops/Arrivals";
 import { Feed, KeyNumbers, SentLog, Timetable, Weather } from "@/components/ops/Panels";
 import { Panel } from "@/components/ops/bits";
 import { NewAnnouncementButton } from "@/components/ops/NewAnnouncement";
+import { LiveWatch } from "@/components/ops/LiveWatch";
 import { SimDock } from "@/components/ops/SimDock";
 import { StageScreens } from "@/components/venue/StageScreens";
 
@@ -99,6 +100,7 @@ export default function Ops() {
               </span>
             }
           >
+            <LiveWatch />
             {cards.length === 0 && (
               <p className="text-sm text-ink-3">{t.noCards}</p>
             )}
