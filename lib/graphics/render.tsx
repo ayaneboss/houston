@@ -162,6 +162,21 @@ function fit(text: string, boxW: number, boxH: number, o: { cw: number; lh: numb
   return Math.floor(o.min ?? 8);
 }
 
+/** Two lines as even as possible, preferring a break after a colon ("NOW:" / "VORTEX BOYS"). */
+function splitTwo(text: string): [string, string] | null {
+  const words = text.split(" ");
+  if (words.length < 2) return null;
+  let best: [string, string] | null = null;
+  let score = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    const v = Math.max([...a].length, [...b].length) - (a.endsWith(":") ? 1.5 : 0);
+    if (v < score) [best, score] = [[a, b], v];
+  }
+  return best;
+}
+
 export type Shape = "wide" | "band" | "square" | "portrait";
 const shapeOf = (w: number, h: number): Shape => {
   const r = w / h;
@@ -288,23 +303,39 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round, shape: forced
     </div>
   );
 
-  // ── BAND: one line (ribbons, tickers) ──
+  // ── BAND: ribbons, tickers, stage-side LED strips ──
   if (shape === "band") {
     const P = h * 0.16;
-    const markW = h * 0.68;
+    // a short strip (stage side bars, ~3–4:1) gets a smaller mark and a two-line headline
+    const markW = Math.min(h * 0.68, w * 0.11);
+    const canTwo = w / h < 5;
+    const headMin = h * 0.2;
     const logoH = h * (brand === "bp" ? 0.62 : 0.24);
     // critical: the brand is a small text label (font-size logoH × 0.42)
     const logoW = h >= 90 || crit ? (crit ? [...B.name].length * logoH * 0.42 * 0.62 : logoH * B.logoRatio) : 0;
     const pillSize = h * 0.2;
     const pillW = [...action].length * pillSize * 0.62 + pillSize * 2.4;
-    // a short strip (a stage-side LED bar) keeps the headline: the logo goes first, then the pill
+    // the headline comes first: the logo goes, then the pill, until it fits at a readable size
     let showLogo = logoW > 0;
     let showPill = true;
     const room = () => w - P * (3 + Number(showLogo) + Number(showPill)) - markW - (showLogo ? logoW : 0) - (showPill ? pillW : 0);
-    if (room() < w * 0.35) showLogo = false;
-    if (room() < w * 0.35) showPill = false;
-    const textW = room();
-    const size = fit(headText, textW, h * 0.7, { cw: headCw, lh: 1, maxLines: 1, max: h * 0.56, min: h * 0.2 });
+    const lines = canTwo ? splitTwo(headText) : null;
+    const oneLine = (text: string, width: number, max: number) => fit(text, width, h, { cw: headCw, lh: 1, maxLines: 1, max, min: headMin });
+    // one big line, or two even lines when that reads clearly larger (short strips)
+    const headIn = (width: number) => {
+      const one = oneLine(headText, width, h * 0.56);
+      const two = lines ? Math.min(oneLine(lines[0], width, h * 0.4), oneLine(lines[1], width, h * 0.4)) : 0;
+      return two > one * 1.15 ? { size: two, two: true } : { size: one, two: false };
+    };
+    const cramped = () => room() < w * 0.35 || headIn(room()).size <= headMin;
+    // and it should read from the back: below about a third of the strip, the extras give way
+    const small = () => {
+      const x = headIn(room());
+      return x.size < h * (x.two ? 0.26 : 0.34);
+    };
+    if (cramped() || small()) showLogo = false;
+    if (cramped() || small()) showPill = false;
+    const { size, two } = headIn(room());
     return root(
       <div style={{ display: "flex", alignItems: "center", width: w, height: h, padding: `0 ${P}px`, gap: P }}>
         {brand === "bp" && !crit ? (
@@ -314,7 +345,11 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round, shape: forced
         ) : (
           <Icon name={t.icon} size={markW} color={crit ? B.red[1] : "#000"} bg={crit ? "#fff" : acc} />
         )}
-        <div style={{ display: "flex", flex: 1, minWidth: 0, overflow: "hidden", ...headStyle, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>{headText}</div>
+        <div
+          style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, overflow: "hidden", ...headStyle, fontSize: size, lineHeight: two ? B.headLH : 1, whiteSpace: "nowrap" }}
+        >
+          {two && lines ? lines.map((l) => <div key={l} style={{ display: "flex" }}>{l}</div>) : headText}
+        </div>
         {showPill ? pill(pillSize, "center") : null}
         {showLogo ? logo(logoH) : null}
       </div>,

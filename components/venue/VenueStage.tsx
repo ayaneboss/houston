@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { LANGS, type HoustonState, type Lang } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
 import { readTheme, screenContent, type Announcement, type Source, type Theme } from "./announce";
@@ -17,6 +17,26 @@ import "./venue.css";
 const shapeFor = (type: Screen["type"], w: number, h: number): Shape | undefined => (type !== "circle" && w / h >= 2.6 ? "band" : undefined);
 /** Nominal resolution of the longest side: the layout is computed there, then scaled to the photo. */
 const NOMINAL = 1600;
+
+/**
+ * The visible part of a screen that is neither the text area nor hidden behind a speaker: on a
+ * real stage it would not sit black, so it carries the festival's logo.
+ */
+function spare(sc: Screen): [number, number] | null {
+  if (!sc.safe || !sc.occ) return null;
+  const used = [sc.safe, ...sc.occ].sort((p, q) => p[0] - q[0]);
+  let x = 0;
+  let best: [number, number] | null = null;
+  const consider = (a: number, b: number) => {
+    if (b - a > (best ? best[1] - best[0] : 8)) best = [a, b];
+  };
+  for (const [a, b] of used) {
+    if (a > x) consider(x, a);
+    x = Math.max(x, b);
+  }
+  if (x < 100) consider(x, 100);
+  return best;
+}
 
 function nominal(scene: Scene, sc: Screen): [number, number] {
   const [s0, s1] = sc.safe ?? [0, 100];
@@ -59,6 +79,11 @@ export function VenueStage({
   // the festival brands draw each screen as the card's post; Houston's own look stays plain
   const design = theme === "houston" ? null : posterDesign(s, minutes, preview);
   const step = Math.floor(now / ROTATE_MS);
+  // the staggered flash is for a new message; a language change is a quick crossfade
+  const key = design?.key ?? content.key;
+  const [arrived, setArrived] = useState({ key, step });
+  if (arrived.key !== key) setArrived({ key, step });
+  const fresh = arrived.key !== key || arrived.step === step;
 
   return (
     <div className={`v-stage th-${theme}`} style={{ aspectRatio: `${scene.w} / ${scene.h}` }}>
@@ -68,7 +93,8 @@ export function VenueStage({
         const lang = LANGS[(LANGS.indexOf(sc.lang) + step) % LANGS.length];
         return (
           <ScreenView
-            key={`${sc.id}-${design?.key ?? content.key}`}
+            key={`${sc.id}-${key}`}
+            fresh={fresh}
             scene={scene}
             screen={sc}
             index={i}
@@ -93,7 +119,9 @@ function ScreenView({
   design,
   levelOf,
   lang,
+  fresh,
 }: {
+  fresh: boolean;
   scene: Scene;
   screen: Screen;
   index: number;
@@ -105,6 +133,7 @@ function ScreenView({
 }) {
   const [l, t, w, h] = sc.pos;
   const [nw, nh] = nominal(scene, sc);
+  const tile = spare(sc);
   const on = !!a || !!design;
   // the plain screens (the arch) take the colour of the message's level, like the post
   const level = theme === "houston" ? undefined : (design ?? levelOf)?.t.level;
@@ -127,15 +156,21 @@ function ScreenView({
     >
       <div className="v-safe" style={{ left: `${s0}%`, width: `${s1 - s0}%` }}>
         {design && theme !== "houston" ? (
-          <div className="v-content" key={lang}>
-            <Poster t={design.t} vars={design.vars} brand={theme} lang={lang} w={nw} h={nh} round={sc.type === "circle"} shape={shapeFor(sc.type, nw, nh)} />
+          <div className={`v-content ${fresh ? "" : "v-rot"}`} key={lang}>
+            <Poster t={design.t} vars={design.vars} brand={theme} lang={lang} w={nw} h={nh} round={sc.type === "circle"} shape={sc.shape ?? shapeFor(sc.type, nw, nh)} />
           </div>
         ) : a ? (
-          <Content type={sc.type} theme={theme} a={a} key={lang} />
+          <Content type={sc.type} theme={theme} a={a} key={lang} rot={!fresh} />
         ) : (
           <Idle theme={theme} type={sc.type} />
         )}
       </div>
+      {on && theme !== "houston" && tile && (
+        <div className="v-tile" style={{ left: `${tile[0]}%`, width: `${tile[1] - tile[0]}%` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={theme} src={`/brand/${theme}-logo.svg`} alt="" />
+        </div>
+      )}
       {on && <div className="v-flash" />}
     </div>
   );
@@ -179,17 +214,18 @@ function Rows({ rows }: { rows: Announcement["rows"] }) {
   );
 }
 
-function Content({ type, theme, a }: { type: Screen["type"]; theme: Theme; a: Announcement }) {
+function Content({ type, theme, a, rot }: { type: Screen["type"]; theme: Theme; a: Announcement; rot?: boolean }) {
+  const cls = `v-content ${rot ? "v-rot" : ""}`;
   if (type === "ticker" || type === "arch")
     return (
-      <div className="v-content">
+      <div className={cls}>
         <div className="v-short">{a.short}</div>
       </div>
     );
 
   if (type === "wide")
     return (
-      <div className="v-content">
+      <div className={cls}>
         {a.kicker && <div className="v-kicker">{a.kicker}</div>}
         {a.rows.length > 0 ? (
           <div className="v-line">
@@ -209,7 +245,7 @@ function Content({ type, theme, a }: { type: Screen["type"]; theme: Theme; a: An
 
   if (type === "tall")
     return (
-      <div className="v-content">
+      <div className={cls}>
         {a.kicker && <div className="v-kicker">{a.kicker}</div>}
         {a.head && <div className="v-head">{a.head}</div>}
         {a.rows.length > 0 && <Rows rows={a.rows} />}
@@ -218,7 +254,7 @@ function Content({ type, theme, a }: { type: Screen["type"]; theme: Theme; a: An
 
   // circle / main: the full announcement, in the event's poster style
   return (
-    <div className="v-content">
+    <div className={cls}>
       {theme === "nibiru" && (
         <>
           <span className="v-corner l">10 JUL 2027</span>

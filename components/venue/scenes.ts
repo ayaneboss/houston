@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/types";
+import type { Shape } from "@/lib/graphics/render";
 
 // Screen positions measured on each stage photo (from the venue spec's screens.json).
 // pos = [left, top, width, height] in % of the image. occ = bands of the panel hidden by a
@@ -11,6 +12,8 @@ export type Screen = {
   pos: [number, number, number, number];
   occ?: [number, number][];
   safe?: [number, number];
+  /** post layout to use; default: the round post on circles, otherwise by the screen's shape */
+  shape?: Shape;
 };
 export type Scene = { id: string; image: string; w: number; h: number; name: string; screens: Screen[] };
 
@@ -23,12 +26,12 @@ export const SCENES: Scene[] = [
     name: "Main stage · ring",
     screens: [
       { id: "main", type: "circle", lang: "en", pos: [38.3, 17.6, 23.2, 38.5] },
-      { id: "ll", type: "wide", lang: "ro", pos: [4.3, 57.2, 23.3, 9.1] },
-      { id: "rl", type: "wide", lang: "de", pos: [73.3, 57.3, 19.3, 8.9] },
-      { id: "lu", type: "wide", lang: "bg", pos: [4.7, 35.4, 24.6, 7.1], occ: [[45.0, 68.6]], safe: [0, 45.0] },
-      { id: "ru", type: "wide", lang: "hu", pos: [68.2, 35.7, 27.2, 7.1], occ: [[41.0, 62.6]], safe: [62.6, 100] },
-      { id: "lm", type: "ticker", lang: "en", pos: [0.0, 45.2, 28.9, 7.4], occ: [[62.1, 73.7]], safe: [0, 62.1] },
-      { id: "rm", type: "ticker", lang: "en", pos: [68.2, 45.3, 31.6, 7.3], occ: [[35.7, 45.7]], safe: [45.7, 100] },
+      { id: "ll", type: "wide", lang: "ro", pos: [4.3, 57.2, 23.3, 9.1], shape: "band" },
+      { id: "rl", type: "wide", lang: "de", pos: [73.3, 57.3, 19.3, 8.9], shape: "band" },
+      { id: "lu", type: "wide", lang: "bg", pos: [4.7, 35.4, 24.6, 7.1], occ: [[45.0, 68.6]], safe: [0, 45.0], shape: "band" },
+      { id: "ru", type: "wide", lang: "hu", pos: [68.2, 35.7, 27.2, 7.1], occ: [[41.0, 62.6]], safe: [62.6, 100], shape: "band" },
+      { id: "lm", type: "ticker", lang: "en", pos: [0.0, 45.2, 28.9, 7.4], occ: [[62.1, 73.7]], safe: [0, 62.1], shape: "band" },
+      { id: "rm", type: "ticker", lang: "en", pos: [68.2, 45.3, 31.6, 7.3], occ: [[35.7, 45.7]], safe: [45.7, 100], shape: "band" },
     ],
   },
   {

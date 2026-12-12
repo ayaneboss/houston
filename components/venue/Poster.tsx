@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { renderGraphic, type Shape } from "@/lib/graphics/render";
-import type { Brand, Template } from "@/lib/graphics/templates";
+import { fill, type Brand, type Template } from "@/lib/graphics/templates";
 import type { Lang } from "@/lib/types";
 
 const LOGOS = { bp: "/brand/bp-logo.svg", nibiru: "/brand/nibiru-logo.svg" };
@@ -32,18 +32,25 @@ export function Poster({
   shape?: Shape;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [k, setK] = useState(0);
-  useEffect(() => {
+  const inner = useRef<HTMLDivElement>(null);
+  // scale before the first paint (and on resize), straight on the element: no hidden frame on a remount
+  useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setK(e.contentRect.width / w));
+    const art = inner.current;
+    if (!el || !art) return;
+    const scale = () => {
+      art.style.transform = `scale(${el.getBoundingClientRect().width / w})`;
+      art.style.visibility = "visible";
+    };
+    scale();
+    const ro = new ResizeObserver(scale);
     ro.observe(el);
     return () => ro.disconnect();
   }, [w]);
 
   return (
-    <div ref={box} className="v-poster" aria-label={`${t.copy[lang].kicker}: ${t.copy[lang].head}`}>
-      <div style={{ width: w, height: h, transform: `scale(${k})`, transformOrigin: "0 0", visibility: k ? "visible" : "hidden" }}>
+    <div ref={box} className="v-poster" aria-label={`${fill(t.copy[lang].kicker, vars)}: ${fill(t.copy[lang].head, vars)}`}>
+      <div ref={inner} style={{ width: w, height: h, transformOrigin: "0 0", visibility: "hidden" }}>
         {renderGraphic({ t, brand, lang, w, h, vars, round, shape }, LOGOS)}
       </div>
     </div>
