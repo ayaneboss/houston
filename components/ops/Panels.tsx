@@ -11,9 +11,11 @@ import {
   stormCell,
   weatherNow,
 } from "@/lib/festival";
+import { useT, useUiLang } from "@/lib/i18n";
 import { nowNext } from "@/lib/live";
 import { formatTime } from "@/lib/reducer";
 import { toMinutes } from "@/lib/scenarios";
+import { eventTitle } from "@/lib/scenarios/ro";
 import type { EventType, HoustonState, Scenario } from "@/lib/types";
 import { SiteRadar } from "./Maps";
 import { Panel, SkyIcon, SourceTag } from "./bits";
@@ -43,35 +45,37 @@ export function KeyNumbers({ s, minutes, scenario }: { s: HoustonState; minutes:
   const w = weatherNow(minutes);
   const { now, next } = nowNext(s, minutes);
   const cell = stormCell(minutes);
+  const t = useT();
+  const n = (x: number) => x.toLocaleString(t.locale);
   return (
     <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      <Tile label="On site" foot={`of ${FESTIVAL.tickets.toLocaleString("en")} tickets today`}>
-        <span className="font-display text-3xl font-semibold tabular-nums">{Math.round(crowd * 1000).toLocaleString("en")}</span>
+      <Tile label={t.onSite} foot={t.ofTickets(n(FESTIVAL.tickets))}>
+        <span className="font-display text-3xl font-semibold tabular-nums">{n(Math.round(crowd * 1000))}</span>
       </Tile>
-      <Tile label="DN39 Eforie → site" tone={dn39 >= 65 ? "bad" : dn39 >= 48 ? "warn" : undefined} foot="normal: 35 min">
+      <Tile label={t.dn39} tone={dn39 >= 65 ? "bad" : dn39 >= 48 ? "warn" : undefined} foot={t.normal35}>
         <span className="font-display text-3xl font-semibold tabular-nums">{dn39}</span>
         <span className="text-sm text-ink-2">min</span>
       </Tile>
-      <Tile label="Parking" foot={lots.map((p) => `${p.zone} ${p.pct}%`).join(" · ")}>
+      <Tile label={t.parking} foot={lots.map((p) => `${p.zone} ${p.pct}%`).join(" · ")}>
         <span className="font-display text-3xl font-semibold tabular-nums">{Math.round((cars / cap) * 100)}%</span>
-        <span className="text-sm text-ink-2">{Math.round(cars).toLocaleString("en")} cars</span>
+        <span className="text-sm text-ink-2">{n(Math.round(cars))} {t.cars}</span>
       </Tile>
       <Tile
-        label="Weather at site"
+        label={t.weatherAtSite}
         tone={w.rainRate > 0 ? "bad" : cell?.approaching ? "warn" : undefined}
         foot={
           w.rainRate > 0
-            ? `Raining ${w.rainRate} mm/h`
+            ? t.raining(w.rainRate)
             : cell?.approaching
-              ? `Storm cell ${Math.round(cell.distance)} km away`
-              : `Wind ${w.wind} km/h · rain ${w.rain}%`
+              ? t.stormKm(Math.round(cell.distance))
+              : t.windRain(w.wind, w.rain)
         }
       >
         <SkyIcon sky={w.sky} className="h-8 w-8 self-center" />
         <span className="font-display text-3xl font-semibold tabular-nums">{w.temp}°</span>
       </Tile>
-      <Tile label="Main Stage" foot={next ? `Next: ${next.artist} ${next.time}` : "Last set"}>
-        <span className="truncate font-display text-2xl font-semibold tracking-tight">{now ? now.artist : next ? "Not started" : "Closed"}</span>
+      <Tile label="Main Stage" foot={next ? t.next(next.artist, next.time) : t.lastSet}>
+        <span className="truncate font-display text-2xl font-semibold tracking-tight">{now ? now.artist : next ? t.notStarted : t.closed}</span>
       </Tile>
     </section>
   );
@@ -82,22 +86,23 @@ export function KeyNumbers({ s, minutes, scenario }: { s: HoustonState; minutes:
 export function Weather({ minutes }: { minutes: number }) {
   const cell = stormCell(minutes);
   const rain = rainAtSite(minutes);
+  const t = useT();
   let line: React.ReactNode;
   let tone = "text-ink-2";
   if (rain > 0) {
-    line = `Rain over the site now · ${rain} mm/h`;
+    line = t.rainNow(rain);
     tone = "text-[#a82e22]";
   } else if (cell?.approaching) {
-    line = `Storm cell ${Math.round(cell.distance)} km west-south-west, moving east at 40 km/h · rain at site in ~${Math.round(cell.etaMin)} min`;
+    line = t.stormComing(Math.round(cell.distance), Math.round(cell.etaMin));
     tone = cell.etaMin <= 25 ? "text-[#a82e22]" : "text-[#8a5512]";
   } else if (cell) {
-    line = "Storm cell has passed the site, moving out over the sea";
+    line = t.stormPassed;
     tone = "text-[#1f6e4a]";
   } else {
-    line = "No rain on radar within 40 km";
+    line = t.noRain;
   }
   return (
-    <Panel title="Weather" right={<span className="font-mono text-xs text-ink-3">Costinești · radar 40 km</span>}>
+    <Panel title={t.weather} right={<span className="font-mono text-xs text-ink-3">Costinești · radar 40 km</span>}>
       <SiteRadar minutes={minutes} />
       <p className={`mt-3 text-sm font-medium ${tone}`}>{line}</p>
 
@@ -121,7 +126,7 @@ export function Weather({ minutes }: { minutes: number }) {
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-ink-3">Forecast issued 13:00 · fictional day; storm timing modelled on real summer storms on this coast.</p>
+      <p className="mt-3 text-xs text-ink-3">{t.forecastNote}</p>
     </Panel>
   );
 }
@@ -133,8 +138,9 @@ export function Timetable({ s, minutes, scenario }: { s: HoustonState; minutes: 
   const to = toMinutes("06:00");
   const pct = (m: number) => `${((Math.min(to, Math.max(from, m)) - from) / (to - from)) * 100}%`;
   const hours = Array.from({ length: 8 }, (_, i) => from + i * 120);
+  const t = useT();
   return (
-    <Panel title="Timetable" right={<span className="font-mono text-xs text-ink-3">3 stages</span>}>
+    <Panel title={t.timetable} right={<span className="font-mono text-xs text-ink-3">{t.stages3}</span>}>
       <div className="relative">
         <div className="ml-28 flex justify-between font-mono text-[10.5px] text-ink-3">
           {hours.map((m) => (
@@ -167,7 +173,7 @@ export function Timetable({ s, minutes, scenario }: { s: HoustonState; minutes: 
                       <span className="truncate text-[12px] font-semibold">{sl.artist}</span>
                       <span className={`truncate font-mono text-[10px] ${live ? "text-paper/70" : "text-ink-3"}`}>
                         {sl.time}
-                        {sl.moved ? " · moved" : ""}
+                        {sl.moved ? ` · ${t.moved}` : ""}
                       </span>
                     </div>
                   );
@@ -195,15 +201,17 @@ const TYPE_DOT: Record<EventType, string> = {
 };
 
 export function Feed({ s }: { s: HoustonState }) {
+  const t = useT();
+  const lang = useUiLang();
   return (
-    <Panel title="Watch feed" right={<span className="font-mono text-xs text-ink-3">flights · weather · traffic · crowd</span>}>
-      {s.events.length === 0 && <p className="text-sm text-ink-3">All quiet. Houston is watching flights, weather, traffic and the crowd.</p>}
+    <Panel title={t.feed} right={<span className="font-mono text-xs text-ink-3">{t.feedSources}</span>}>
+      {s.events.length === 0 && <p className="text-sm text-ink-3">{t.feedQuiet}</p>}
       <ul className="max-h-80 divide-y divide-ink/[.07] overflow-y-auto">
         {[...s.events].reverse().map((e) => (
           <li key={e.id} className="rise flex gap-3 py-2.5 text-sm leading-snug first:pt-0">
             <span className="w-11 shrink-0 font-mono text-xs text-ink-3">{e.t}</span>
             <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TYPE_DOT[e.type]}`} />
-            <span className="text-ink">{e.title}</span>
+            <span className="text-ink">{eventTitle(e, lang)}</span>
           </li>
         ))}
       </ul>
@@ -212,18 +220,20 @@ export function Feed({ s }: { s: HoustonState }) {
 }
 
 export function SentLog({ s }: { s: HoustonState }) {
+  const t = useT();
+  const lang = useUiLang();
   return (
-    <Panel title="Sent to the public" right={<SourceTag>wall · phones · stories · bot</SourceTag>}>
-      {s.broadcasts.length === 0 && <p className="text-sm text-ink-3">Nothing sent yet today.</p>}
+    <Panel title={t.sentPublic} right={<SourceTag>{t.sentChannels}</SourceTag>}>
+      {s.broadcasts.length === 0 && <p className="text-sm text-ink-3">{t.nothingSent}</p>}
       <ul className="max-h-80 space-y-2 overflow-y-auto">
         {[...s.broadcasts].reverse().map((b) => (
           <li key={b.card_id} className="rise rounded-phi-3 bg-white/40 px-3 py-2.5 text-sm">
             <div className="mb-0.5 flex items-center gap-2 font-mono text-xs text-ink-3">
               <span>{b.sent_at}</span>
-              <span>→ {b.channels.join(" · ")}</span>
-              <span className="ml-auto">5 languages</span>
+              <span>→ {b.channels.map((c) => t.channel[c]).join(" · ")}</span>
+              <span className="ml-auto">{t.langs5}</span>
             </div>
-            <p className="text-ink">{b.message.en}</p>
+            <p className="text-ink">{b.message[lang]}</p>
           </li>
         ))}
       </ul>

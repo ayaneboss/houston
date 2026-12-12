@@ -1,6 +1,7 @@
 import maps from "@/lib/geo/maps.json";
 import { AIRPORTS, CORRIDOR, SITE, SITE_VIEW, project } from "@/lib/geo/project";
 import { STORM, stormCell } from "@/lib/festival";
+import { useT } from "@/lib/i18n";
 
 const PLANE = "M0,-9 L2,-2 L9,2 L9,4 L2,2 L1.5,7 L4,9 L4,10 L0,9 L-4,10 L-4,9 L-1.5,7 L-2,2 L-9,4 L-9,2 L-2,-2 Z";
 
@@ -72,6 +73,7 @@ export function CorridorMap({ jets, route }: { jets: MapJet[]; route: [number, n
 
 /** 40 km of rain radar around the site, with the storm cell when there is one. */
 export function SiteRadar({ minutes }: { minutes: number }) {
+  const t = useT();
   const { w, h, paths } = maps.site;
   const P = (lon: number, lat: number) => project(SITE_VIEW, lon, lat);
   const [sx, sy] = P(SITE.lon, SITE.lat);
@@ -94,7 +96,7 @@ export function SiteRadar({ minutes }: { minutes: number }) {
         <path key={i} d={d} fill="#ffffff" fillOpacity=".66" stroke="#140f2d" strokeOpacity=".15" />
       ))}
       <text x={w - 16} y={h / 2} textAnchor="end" fontSize="13" fontFamily="var(--font-mono)" fill="#245f91" fillOpacity=".6">
-        BLACK SEA
+        {t.blackSea}
       </text>
       {[10, 20, 30].map((km) => (
         <g key={km}>
@@ -127,7 +129,7 @@ export function SiteRadar({ minutes }: { minutes: number }) {
       <circle cx={sx} cy={sy} r="12" fill="#e8a44f" fillOpacity=".25" />
       <circle cx={sx} cy={sy} r="5" fill="#e8a44f" stroke="#fff" strokeWidth="1.5" />
       <text x={sx - 10} y={sy + 24} textAnchor="end" fontSize="12.5" fontWeight="600" fill="#140f2d">
-        Festival site
+        {t.festivalSite}
       </text>
     </svg>
   );

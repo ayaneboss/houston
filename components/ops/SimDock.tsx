@@ -5,6 +5,8 @@ import { dispatch } from "@/lib/store";
 import { scenarioMinutes } from "@/lib/reducer";
 import { jumpTo } from "@/lib/player";
 import { toMinutes } from "@/lib/scenarios";
+import { eventTitle } from "@/lib/scenarios/ro";
+import { useT, useUiLang } from "@/lib/i18n";
 import type { Clock, HoustonState, Scenario } from "@/lib/types";
 import { SourceTag } from "./bits";
 
@@ -14,11 +16,7 @@ function updateClock(clock: Clock, patch: Partial<Clock>) {
   dispatch({ type: "clock/set", clock: { anchorMinutes: scenarioMinutes(clock, now), anchorMs: now, ...patch } });
 }
 
-const SPEEDS: { v: Clock["speed"]; label: string; hint: string }[] = [
-  { v: 1, label: "Real time", hint: "1 min = 1 min" },
-  { v: 10, label: "10×", hint: "1 h in 6 min" },
-  { v: 60, label: "60×", hint: "1 h in 1 min" },
-];
+const SPEEDS: Clock["speed"][] = [1, 10, 60];
 
 function Toggle({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: string }) {
   return (
@@ -41,6 +39,8 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
   const [weather, setWeather] = useState<LiveWeather | null>(null);
   const started = s.events.length > 0 || s.clock.anchorMinutes > toMinutes(scenario.start);
   const setClock = (patch: Partial<Clock>) => updateClock(s.clock, patch);
+  const t = useT();
+  const lang = useUiLang();
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +48,7 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
     fetch("/api/live/weather")
       .then((r) => r.json())
       .then((d) => !stop && setWeather(d))
-      .catch(() => !stop && setWeather({ ok: false, error: "unreachable" }));
+      .catch(() => !stop && setWeather({ ok: false, error: "offline" }));
     return () => {
       stop = true;
     };
@@ -59,26 +59,26 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
       {open && (
         <div className="glass rise w-[min(92vw,380px)] rounded-phi-5 p-5">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold tracking-tight">Simulation</h2>
-            <button onClick={() => setOpen(false)} className="rounded-full px-2 text-ink-3 hover:text-ink" aria-label="Close">
+            <h2 className="font-display text-lg font-semibold tracking-tight">{t.simulation}</h2>
+            <button onClick={() => setOpen(false)} className="rounded-full px-2 text-ink-3 hover:text-ink" aria-label={t.close}>
               ✕
             </button>
           </div>
           <p className="mb-4 text-sm leading-relaxed text-ink-2">
-            Plays a fictional festival day (Sat 10 Jul 2027, 14:00 → 06:30) through this console, the LED wall and visitor phones.
+            {t.simAbout}
           </p>
 
           <div className="mb-3 grid grid-cols-3 gap-1.5" role="group" aria-label="Speed">
-            {SPEEDS.map((sp) => (
+            {SPEEDS.map((v, i) => (
               <button
-                key={sp.v}
-                onClick={() => setClock({ speed: sp.v })}
+                key={v}
+                onClick={() => setClock({ speed: v })}
                 className={`rounded-phi-3 px-2 py-2 text-center transition ${
-                  s.clock.speed === sp.v ? "bg-ink text-paper" : "bg-white/45 text-ink hover:bg-white/70"
+                  s.clock.speed === v ? "bg-ink text-paper" : "bg-white/45 text-ink hover:bg-white/70"
                 }`}
               >
-                <span className="block text-sm font-semibold">{sp.label}</span>
-                <span className={`block font-mono text-[10px] ${s.clock.speed === sp.v ? "text-paper/60" : "text-ink-3"}`}>{sp.hint}</span>
+                <span className="block text-sm font-semibold">{t.speeds[i].label}</span>
+                <span className={`block font-mono text-[10px] ${s.clock.speed === v ? "text-paper/60" : "text-ink-3"}`}>{t.speeds[i].hint}</span>
               </button>
             ))}
           </div>
@@ -88,38 +88,38 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
               onClick={() => setClock({ running: !s.clock.running })}
               className="flex-1 rounded-full bg-flare px-5 py-3 text-base font-semibold text-ink shadow-[0_1rem_2rem_-1rem_rgb(232_164_79/.9)] transition hover:bg-[#eeb162]"
             >
-              {s.clock.running ? "❚❚  Pause" : started ? "▶  Resume" : "▶  Start the day"}
+              {s.clock.running ? t.pause : started ? t.resume : t.startDay}
             </button>
             <button
               onClick={() => dispatch({ type: "reset" })}
               className="glass-inset rounded-full px-4 py-3 text-sm font-medium text-ink-2 hover:bg-white/60"
             >
-              Reset
+              {t.reset}
             </button>
           </div>
 
           <div className="mt-4 space-y-2.5 border-t border-ink/[.08] pt-4">
             <Toggle on={s.skipQuiet} set={(on) => dispatch({ type: "skipquiet/set", on })}>
-              Skip quiet stretches
+              {t.skipQuiet}
             </Toggle>
             <Toggle on={s.autoPause} set={(on) => dispatch({ type: "autopause/set", on })}>
-              Pause when an alert comes in
+              {t.autoPause}
             </Toggle>
           </div>
 
           <details className="mt-4 border-t border-ink/[.08] pt-3">
-            <summary className="cursor-pointer text-sm font-medium text-ink-2">Jump to a moment</summary>
+            <summary className="cursor-pointer text-sm font-medium text-ink-2">{t.jump}</summary>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {scenario.events.map((e) => (
                 <button
                   key={e.id}
-                  title={e.title}
+                  title={eventTitle(e, lang)}
                   onClick={() => jumpTo(s, toMinutes(e.t, e.day) - 1)}
                   className={`rounded-full px-2.5 py-1 font-mono text-xs transition ${
                     s.events.some((f) => f.id === e.id) ? "bg-flare/25 text-ink" : "bg-white/50 text-ink-2 hover:bg-white/80"
                   }`}
                 >
-                  {e.t} {e.type}
+                  {e.t} {t.eventType[e.type]}
                 </button>
               ))}
             </div>
@@ -127,18 +127,18 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
 
           <div className="mt-4 border-t border-ink/[.08] pt-3 text-sm">
             <div className="mb-1 flex items-center justify-between">
-              <span className="font-medium text-ink-2">Live data check</span>
-              <SourceTag live>real</SourceTag>
+              <span className="font-medium text-ink-2">{t.liveCheck}</span>
+              <SourceTag live>{t.real}</SourceTag>
             </div>
-            {!weather && <p className="text-ink-3">Asking Open-Meteo…</p>}
+            {!weather && <p className="text-ink-3">{t.askingWeather}</p>}
             {weather?.ok && (
               <p className="text-ink">
-                Costinești right now: {weather.temp}°C, {weather.precipitation ? `${weather.precipitation} mm rain` : "dry"}, wind {weather.wind} km/h
+                {t.liveWeather(weather.temp ?? 0, weather.precipitation, weather.wind ?? 0)}
                 <span className="block font-mono text-[11px] text-ink-3">Open-Meteo · {weather.time?.replace("T", " ")}</span>
               </p>
             )}
-            {weather && !weather.ok && <p className="text-[#8a5512]">Weather source unreachable ({weather.error})</p>}
-            <p className="mt-1 text-xs text-ink-3">Real aircraft: use “Track an aircraft” in Artist arrivals.</p>
+            {weather && !weather.ok && <p className="text-[#8a5512]">{t.weatherDown(weather.error ?? "")}</p>}
+            <p className="mt-1 text-xs text-ink-3">{t.realAircraftHint}</p>
           </div>
         </div>
       )}
@@ -149,9 +149,9 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
         aria-expanded={open}
       >
         <span className={`h-2.5 w-2.5 rounded-full ${s.clock.running ? "pulse bg-ok" : "bg-ink-3/50"}`} />
-        Simulation
+        {t.simulation}
         <span className="font-mono text-xs font-normal text-ink-3">
-          {s.clock.running ? `running ${s.clock.speed}×` : started ? "paused" : "ready"}
+          {s.clock.running ? t.running(s.clock.speed) : started ? t.paused : t.ready}
         </span>
       </button>
     </div>

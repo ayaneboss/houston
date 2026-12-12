@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useHouston, useSyncStatus } from "@/lib/store";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { useScenarioDriver } from "@/lib/player";
 import { getScenario } from "@/lib/scenarios";
 import { useNow } from "@/lib/useNow";
-import { FESTIVAL, dateLabel } from "@/lib/festival";
+import { FESTIVAL } from "@/lib/festival";
+import { setUiLang, useT, useUiLang, type UiLang } from "@/lib/i18n";
 import { Badge, Eyebrow, Logo } from "@/components/ui";
 import { DecisionCard } from "@/components/ops/DecisionCard";
 import { Arrivals } from "@/components/ops/Arrivals";
@@ -31,6 +33,14 @@ export default function Ops() {
   );
   const pending = s.cards.filter((c) => c.status === "pending").length;
   const live = sync.transport !== "supabase" || sync.connected;
+  const t = useT();
+  const lang = useUiLang();
+
+  // /ops?lang=ro opens the dashboard in Romanian (and remembers it on this device)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("lang");
+    if (q === "ro" || q === "en") setUiLang(q);
+  }, []);
 
   return (
     <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4 pb-20 sm:p-6 sm:pb-20">
@@ -40,26 +50,37 @@ export default function Ops() {
             <Logo variant="icon" className="h-9" />
           </Link>
           <div>
-            <Eyebrow>Houston · Mission control</Eyebrow>
+            <Eyebrow>{t.missionControl}</Eyebrow>
             <h1 className="font-display text-lg font-semibold tracking-tight">
-              {FESTIVAL.name} · {FESTIVAL.day} · {FESTIVAL.place}
+              {FESTIVAL.name} · {t.day} · {FESTIVAL.place}
             </h1>
           </div>
         </div>
 
         <div className="flex items-center gap-6">
+          <div className="flex gap-0.5 rounded-full bg-ink/[.05] p-0.5" role="group" aria-label="Dashboard language">
+            {(["en", "ro"] as UiLang[]).map((l) => (
+              <button
+                key={l}
+                onClick={() => setUiLang(l)}
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold uppercase transition ${lang === l ? "bg-ink text-paper" : "text-ink-2 hover:text-ink"}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
           {pending > 0 ? (
             <Badge tone="flare" pulse>
-              {pending} decision{pending === 1 ? "" : "s"} waiting
+              {t.waiting(pending)}
             </Badge>
           ) : (
-            <Badge tone="ok">all clear</Badge>
+            <Badge tone="ok">{t.allClear}</Badge>
           )}
           <div className="text-right">
             <span className="block font-display text-5xl leading-none font-semibold tracking-tight tabular-nums" aria-label="Scenario clock">
               {time}
             </span>
-            <span className="font-mono text-[11px] tracking-wider text-ink-3 uppercase">{dateLabel(minutes)}</span>
+            <span className="font-mono text-[11px] tracking-wider text-ink-3 uppercase">{t.date(minutes >= 1440)}</span>
           </div>
         </div>
       </header>
@@ -69,11 +90,11 @@ export default function Ops() {
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <div className="flex flex-col gap-4 xl:col-span-5">
           <Panel
-            title="Needs a decision"
-            right={pending > 0 ? <Badge tone="flare">{pending} open</Badge> : <span className="font-mono text-xs text-ink-3">{cards.length} today</span>}
+            title={t.needsDecision}
+            right={pending > 0 ? <Badge tone="flare">{t.open(pending)}</Badge> : <span className="font-mono text-xs text-ink-3">{t.today(cards.length)}</span>}
           >
             {cards.length === 0 && (
-              <p className="text-sm text-ink-3">Nothing needs a decision. Houston drafts a card here the moment something changes.</p>
+              <p className="text-sm text-ink-3">{t.noCards}</p>
             )}
             <div className="space-y-4">
               {cards.map((c) => (
@@ -102,11 +123,9 @@ export default function Ops() {
       <footer className="flex flex-wrap justify-between gap-2 px-2 font-mono text-xs text-ink-3">
         <span className="inline-flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${live ? "bg-ok" : "pulse bg-flare"}`} />
-          {sync.transport === "supabase"
-            ? `${sync.connected ? "LIVE" : "connecting"} · synced with wall and phones`
-            : "synced with wall and phones on this device"}
+          {sync.transport === "supabase" ? t.syncLive(sync.connected) : t.syncLocal}
         </span>
-        <span>Weather: Open-Meteo · Aircraft: adsb.lol (ODbL) · Maps: Natural Earth</span>
+        <span>{t.sources}</span>
       </footer>
 
       <SimDock s={s} scenario={scenario} />

@@ -5,6 +5,8 @@ import { LEGS, arrivalStatus, type ArrivalStatus } from "@/lib/festival";
 import { AIRPORTS } from "@/lib/geo/project";
 import { RECORDED_SOURCE, jetAt, routeLine } from "@/lib/geo/track";
 import { formatTime } from "@/lib/reducer";
+import { useT, useUiLang, type Str } from "@/lib/i18n";
+import { placeName } from "@/lib/scenarios/ro";
 import { Badge } from "@/components/ui";
 import { CorridorMap, type MapJet } from "./Maps";
 import { Panel, SourceTag } from "./bits";
@@ -24,28 +26,28 @@ type LiveAc = {
   minToConstanta: number | null;
 };
 
-function StatusLine({ st }: { st: ArrivalStatus }) {
+function StatusLine({ st, t }: { st: ArrivalStatus; t: Str }) {
   switch (st.kind) {
     case "on_site":
-      return <Badge tone="ok">on site</Badge>;
+      return <Badge tone="ok">{t.stOnSite}</Badge>;
     case "driving":
-      return <Badge tone="signal">on the road · ETA {st.onSite}</Badge>;
+      return <Badge tone="signal">{t.stDriving(st.onSite)}</Badge>;
     case "scheduled":
-      return <Badge>departs {st.dep}</Badge>;
+      return <Badge>{t.stDeparts(st.dep)}</Badge>;
     case "late_on_ground":
       return (
         <Badge tone="alert" pulse>
-          not departed · +{st.lateMin} min
+          {t.stLate(st.lateMin)}
         </Badge>
       );
     case "airborne":
       return (
         <Badge tone="signal" pulse>
-          in the air · lands {st.arr}
+          {t.stAir(st.arr)}
         </Badge>
       );
     case "landed":
-      return <Badge tone="flare">landed {st.arr} · convoy ETA {st.onSite}</Badge>;
+      return <Badge tone="flare">{t.stLanded(st.arr, st.onSite)}</Badge>;
   }
 }
 
@@ -56,6 +58,8 @@ export function Arrivals({ minutes }: { minutes: number }) {
   const [live, setLive] = useState<{ ac: LiveAc | null; note?: string; at: number } | null>(null);
   const [picks, setPicks] = useState<LiveAc[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useT();
+  const lang = useUiLang();
 
   // While locked on, refresh the real position every 20 s.
   useEffect(() => {
@@ -132,8 +136,8 @@ export function Arrivals({ minutes }: { minutes: number }) {
 
   return (
     <Panel
-      title="Artist arrivals"
-      right={<span className="font-mono text-xs text-ink-3">{LEGS.filter((l) => arrivalStatus(l, minutes).kind === "on_site").length}/{LEGS.length} on site</span>}
+      title={t.arrivals}
+      right={<span className="font-mono text-xs text-ink-3">{t.onSiteCount(LEGS.filter((l) => arrivalStatus(l, minutes).kind === "on_site").length, LEGS.length)}</span>}
     >
       <CorridorMap jets={jets} route={routeLine(nova.fromAp!, true)} />
 
@@ -142,14 +146,14 @@ export function Arrivals({ minutes }: { minutes: number }) {
           <li key={leg.artist} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
             <span className="w-28 font-display font-semibold tracking-tight">{leg.artist}</span>
             <span className="flex-1 text-ink-2">
-              {leg.how === "jet" ? `Private jet ${leg.callsign} · ${leg.from} → Constanța` : leg.how === "car" ? `Car · ${leg.from}` : leg.from}
+              {leg.how === "jet" ? t.privateJet(leg.callsign ?? "", placeName(leg.from, lang)) : leg.how === "car" ? t.byCar(placeName(leg.from, lang)) : leg.from}
               {air && (
                 <span className="ml-2 font-mono text-xs text-ink-3">
                   FL{Math.round(air.alt / 100)} · {air.gs} kt
                 </span>
               )}
             </span>
-            <StatusLine st={st} />
+            <StatusLine st={st} t={t} />
           </li>
         ))}
       </ul>
@@ -157,8 +161,8 @@ export function Arrivals({ minutes }: { minutes: number }) {
       {/* Track any real aircraft: the same lookup Houston does for an artist's tail number. */}
       <div className="mt-4 rounded-phi-4 border border-white/50 bg-white/40 p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold">Track an aircraft</p>
-          <SourceTag live>adsb.lol · real time</SourceTag>
+          <p className="text-sm font-semibold">{t.track}</p>
+          <SourceTag live>{t.realTime}</SourceTag>
         </div>
         <form
           className="flex flex-wrap gap-2"
@@ -170,11 +174,11 @@ export function Arrivals({ minutes }: { minutes: number }) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tail number or callsign, e.g. D-ALIN"
+            placeholder={t.trackPlaceholder}
             className="min-w-0 flex-1 rounded-full border border-ink/10 bg-white/70 px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-signal/40"
           />
           <button className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-[#241d4d]" disabled={busy}>
-            Track
+            {t.trackBtn}
           </button>
           <button
             type="button"
@@ -182,13 +186,13 @@ export function Arrivals({ minutes }: { minutes: number }) {
             className="glass-inset rounded-full px-4 py-2 text-sm font-medium text-ink-2 hover:bg-white/60"
             disabled={busy}
           >
-            Jets in the air now
+            {t.jetsNow}
           </button>
         </form>
 
         {picks && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {picks.length === 0 && <span className="text-sm text-ink-3">No jets returned right now.</span>}
+            {picks.length === 0 && <span className="text-sm text-ink-3">{t.noJets}</span>}
             {picks.map((j) => (
               <button
                 key={j.hex}
@@ -206,27 +210,26 @@ export function Arrivals({ minutes }: { minutes: number }) {
 
         {locked && (
           <div className="mt-3 text-sm">
-            {busy && !live && <span className="text-ink-3">Looking up {locked}…</span>}
+            {busy && !live && <span className="text-ink-3">{t.lookingUp(locked)}</span>}
             {live && live.ac && (
               <p className="text-ink">
                 <span className="font-mono font-semibold">{live.ac.reg ?? live.ac.hex}</span>
                 {live.ac.type && <span className="text-ink-3"> · {live.ac.type}</span>}
                 {live.ac.onGround ? (
-                  <span className="font-medium text-[#a82e22]"> · on the ground: no take-off yet</span>
+                  <span className="font-medium text-[#a82e22]">{t.onGround}</span>
                 ) : (
                   <>
                     {" "}
-                    · {live.ac.alt?.toLocaleString("en")} ft · {Math.round(live.ac.gs ?? 0)} kt · {live.ac.kmToConstanta} km from
-                    Constanța
-                    {live.ac.minToConstanta != null && <span className="text-ink-3"> (≈{live.ac.minToConstanta} min at this speed)</span>}
+                    · {live.ac.alt?.toLocaleString(t.locale)} ft · {Math.round(live.ac.gs ?? 0)} kt · {live.ac.kmToConstanta} {t.kmFrom}
+                    {live.ac.minToConstanta != null && <span className="text-ink-3"> {t.atSpeed(live.ac.minToConstanta)}</span>}
                   </>
                 )}
-                <span className="ml-2 font-mono text-xs text-ink-3">updated {formatTime(new Date(live.at).getHours() * 60 + new Date(live.at).getMinutes())}</span>
+                <span className="ml-2 font-mono text-xs text-ink-3">{t.updated} {formatTime(new Date(live.at).getHours() * 60 + new Date(live.at).getMinutes())}</span>
               </p>
             )}
             {live && !live.ac && (
               <p className="text-[#8a5512]">
-                {locked}: {live.note ?? "not visible right now"}
+                {locked}: {live.note ?? t.notVisible}
               </p>
             )}
           </div>
@@ -234,9 +237,7 @@ export function Arrivals({ minutes }: { minutes: number }) {
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-ink-3">
-        Artists and flights are fictional.{" "}
-        {RECORDED_SOURCE ? `NOVA's path replays a real flight track (${RECORDED_SOURCE}).` : "Jet paths are simulated."} Tracked
-        aircraft are real, live.
+        {t.fictionalFlights} {RECORDED_SOURCE ? t.recordedPath(RECORDED_SOURCE) : t.simulatedPaths} {t.trackedReal}
       </p>
     </Panel>
   );
