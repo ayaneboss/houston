@@ -245,9 +245,9 @@ export function draw(
     ctx.fillText(s.name, 0, 0);
     ctx.restore();
   }
-  label("Food court · covered", 460, 196);
-  label("Covered market", 615, 218);
-  label("Beach Dome · covered", 800, 212);
+  label("Berăria · covered", 460, 196);
+  label("Promenade arcades", 615, 218);
+  label("Arena hall · covered", 800, 212);
   label("Orbit Stage", 190, 132);
   label("Bars", 735, 432);
   label("Planet garden", 215, 300);

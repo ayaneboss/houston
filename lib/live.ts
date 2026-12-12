@@ -1,10 +1,11 @@
+import { artistLate } from "./arrivals";
 import { getScenario, toMinutes } from "./scenarios";
 import type { Broadcast, HoustonState, LineupSlot } from "./types";
 
 /** How long the wall shows a message when the card doesn't say. */
 export const DEFAULT_WALL_TTL_MIN = 20;
 
-export type Slot = LineupSlot & { start: number; end: number };
+export type Slot = LineupSlot & { start: number; end: number; /** the artist won't be on stage on time */ late?: boolean };
 
 /** Tonight's lineup with every approved change applied (e.g. the NOVA / ECHO 9 swap). */
 export function effectiveLineup(s: HoustonState): Slot[] {
@@ -22,11 +23,13 @@ export function effectiveLineup(s: HoustonState): Slot[] {
   }));
 }
 
+/** Now and next on the Main Stage, each flagged when its artist won't be there on time. */
 export function nowNext(s: HoustonState, minutes: number) {
   const slots = effectiveLineup(s);
+  const flag = (l: Slot | undefined) => (l ? { ...l, late: artistLate(l.artist, l.start, minutes) } : null);
   return {
-    now: slots.find((l) => l.start <= minutes && minutes < l.end) ?? null,
-    next: slots.find((l) => l.start > minutes) ?? null,
+    now: flag(slots.find((l) => l.start <= minutes && minutes < l.end)),
+    next: flag(slots.find((l) => l.start > minutes)),
   };
 }
 
@@ -35,11 +38,31 @@ export type WallContent =
   | { kind: "nownext"; now: Slot | null; next: Slot | null }
   | { kind: "idle" };
 
-/** What the LED wall shows: a fresh message, else Now / Next, else the logo. */
+const RANK = { high: 3, medium: 2, low: 1 } as const;
+
+/** Wall messages still on screen at this minute, most important first (then newest first). */
+export function activeWall(s: HoustonState, minutes: number): Broadcast[] {
+  const ended = new Set(s.broadcasts.flatMap((b) => b.supersedes ?? []));
+  return s.broadcasts
+    .map((b, i) => ({ b, i }))
+    .filter(
+      ({ b }) =>
+        b.channels.includes("wall") &&
+        !ended.has(b.card_id) &&
+        minutes - b.sent_min < (b.wall_ttl_min ?? DEFAULT_WALL_TTL_MIN),
+    )
+    .sort((x, y) => RANK[y.b.severity ?? "medium"] - RANK[x.b.severity ?? "medium"] || y.i - x.i)
+    .map(({ b }) => b);
+}
+
+/**
+ * What the LED wall shows: the most important message still on screen, else Now / Next,
+ * else the logo. A newer "on stage" line can't push a storm warning off the wall; an
+ * all-clear ends it (supersedes).
+ */
 export function wallContent(s: HoustonState, minutes: number): WallContent {
-  const latest = s.broadcasts.filter((b) => b.channels.includes("wall")).at(-1);
-  if (latest && minutes - latest.sent_min < (latest.wall_ttl_min ?? DEFAULT_WALL_TTL_MIN))
-    return { kind: "message", broadcast: latest };
+  const top = activeWall(s, minutes)[0];
+  if (top) return { kind: "message", broadcast: top };
   const { now, next } = nowNext(s, minutes);
   if (now || next) return { kind: "nownext", now, next };
   return { kind: "idle" };

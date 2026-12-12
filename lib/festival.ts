@@ -1,7 +1,7 @@
 // The fictional festival day around the scenario: everything a real ops console would show
 // on Saturday 10 July 2027. Pure functions of scenario minutes + shared state, so every
 // screen and the simulator agree. All names and numbers are invented for the demo.
-import { AIRPORTS, SITE, distanceKm } from "./geo/project";
+import { SITE, distanceKm } from "./geo/project";
 import { effectiveLineup } from "./live";
 import { toMinutes } from "./scenarios";
 import type { HoustonState } from "./types";
@@ -29,8 +29,11 @@ export function curve(points: [number, number][], m: number) {
 
 const T = (t: string) => toMinutes(t);
 const sentAt = (s: HoustonState, id: string) => s.broadcasts.find((b) => b.card_id === id)?.sent_min;
+/** Scenario minute a card's message went out, if it was approved. Effects start then, not before. */
 const approvedAt = (s: HoustonState, id: string) =>
   s.cards.some((c) => c.id === id && c.status === "approved") ? (sentAt(s, id) ?? 0) : undefined;
+/** People leave 1,400 a minute with the gate-by-gate plan (118k → 34k in an hour). */
+const PLAN_DRAIN_K_PER_MIN = (118 - 34) / 60;
 
 // ── Timetable ────────────────────────────────────────────────────────────────
 
@@ -52,7 +55,7 @@ const OTHER_STAGES: { name: string; slots: [string, string][]; ends: string }[] 
     ends: "04:30",
   },
   {
-    name: "Beach Dome",
+    name: "Arena hall",
     slots: [
       ["16:00", "SANDGLASS"],
       ["18:00", "LOW ORBIT"],
@@ -108,13 +111,18 @@ export function crowdOnSite(s: HoustonState, m: number) {
     m,
   );
   if (m <= T("05:30")) return base;
-  const exitPlan = approvedAt(s, "c5") !== undefined;
-  return curve(exitPlan ? [[T("05:30"), 118], [T("06:30"), 34]] : [[T("05:30"), 118], [T("06:30"), 81]], m);
+  const without = (x: number) => curve([[T("05:30"), 118], [T("06:30"), 81]], x);
+  // The plan only speeds the exit up from the moment it was sent: approving late helps less.
+  const at = approvedAt(s, "c5");
+  if (at === undefined || m <= at) return without(m);
+  const from = Math.max(at, T("05:30"));
+  return Math.max(34, without(from) - PLAN_DRAIN_K_PER_MIN * (m - from));
 }
 
 /** DN39 Eforie → site travel time in minutes (normal: 35). */
 export function dn39Minutes(s: HoustonState, m: number) {
-  const exitPlan = approvedAt(s, "c5") !== undefined;
+  const plan = approvedAt(s, "c5");
+  const exitPlan = plan !== undefined && m >= plan;
   let v = curve(
     [
       [T("14:00"), 52],
@@ -202,49 +210,5 @@ export function rainAtSite(m: number) {
 }
 
 // ── Artist arrivals ─────────────────────────────────────────────────────────
-
-type Leg = {
-  artist: string;
-  how: "jet" | "car" | "on_site";
-  callsign?: string;
-  from: string;
-  fromAp?: keyof typeof AIRPORTS;
-  plannedDep?: string;
-  dep?: string;
-  arr?: string;
-  onSite: string;
-  /** use the recorded real track for this flight's path */
-  recordedTrack?: boolean;
-};
-
-export const LEGS: Leg[] = [
-  { artist: "VORTEX BOYS", how: "on_site", from: "Hotel Costinești", onSite: "14:00" },
-  { artist: "ECHO 9", how: "car", from: "Bucharest", onSite: "14:00" },
-  { artist: "KAIRA", how: "car", from: "Bucharest", dep: "12:30", onSite: "15:10" },
-  { artist: "LUNA RAY", how: "car", from: "OTP airport", dep: "13:10", onSite: "15:40" },
-  { artist: "DJ ORBIT", how: "jet", callsign: "ORB27", from: "Vienna", fromAp: "VIE", plannedDep: "14:50", dep: "14:50", arr: "16:35", onSite: "17:20" },
-  { artist: "NOVA", how: "jet", callsign: "NVA23", from: "Milan Linate", fromAp: "LIN", plannedDep: "19:00", dep: "21:00", arr: "23:05", onSite: "23:50", recordedTrack: true },
-];
-
-export type ArrivalStatus =
-  | { kind: "on_site"; since: string }
-  | { kind: "scheduled"; dep: string }
-  | { kind: "late_on_ground"; lateMin: number; plannedDep: string }
-  | { kind: "airborne"; progress: number; etaMin: number; arr: string }
-  | { kind: "landed"; arr: string; onSite: string }
-  | { kind: "driving"; onSite: string };
-
-export function arrivalStatus(leg: Leg, m: number): ArrivalStatus {
-  const onSite = T(leg.onSite);
-  if (m >= onSite) return { kind: "on_site", since: leg.onSite };
-  if (leg.how !== "jet") return { kind: "driving", onSite: leg.onSite };
-  const dep = T(leg.dep!);
-  const arr = T(leg.arr!);
-  const planned = T(leg.plannedDep!);
-  if (m < dep) {
-    if (m > planned + 10) return { kind: "late_on_ground", lateMin: Math.round(m - planned), plannedDep: leg.plannedDep! };
-    return { kind: "scheduled", dep: leg.plannedDep! };
-  }
-  if (m < arr) return { kind: "airborne", progress: (m - dep) / (arr - dep), etaMin: Math.round(arr - m), arr: leg.arr! };
-  return { kind: "landed", arr: leg.arr!, onSite: leg.onSite };
-}
+// Kept in ./arrivals so the lineup (./live) can ask who is on site without an import cycle.
+export { LEGS, arrivalStatus, type ArrivalStatus } from "./arrivals";

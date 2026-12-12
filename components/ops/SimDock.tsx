@@ -91,7 +91,7 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
               {s.clock.running ? t.pause : started ? t.resume : t.startDay}
             </button>
             <button
-              onClick={() => dispatch({ type: "reset" })}
+              onClick={() => (!started || window.confirm(t.confirmReset)) && dispatch({ type: "reset" })}
               className="glass-inset rounded-full px-4 py-3 text-sm font-medium text-ink-2 hover:bg-white/60"
             >
               {t.reset}
@@ -114,7 +114,11 @@ export function SimDock({ s, scenario }: { s: HoustonState; scenario: Scenario }
                 <button
                   key={e.id}
                   title={eventTitle(e, lang)}
-                  onClick={() => jumpTo(s, toMinutes(e.t, e.day) - 1)}
+                  onClick={() => {
+                    const to = toMinutes(e.t, e.day) - 1;
+                    const back = to < scenarioMinutes(s.clock) && (s.cards.length > 0 || s.broadcasts.length > 0);
+                    if (!back || window.confirm(t.confirmJumpBack)) jumpTo(s, to);
+                  }}
                   className={`rounded-full px-2.5 py-1 font-mono text-xs transition ${
                     s.events.some((f) => f.id === e.id) ? "bg-flare/25 text-ink" : "bg-white/50 text-ink-2 hover:bg-white/80"
                   }`}

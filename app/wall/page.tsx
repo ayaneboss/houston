@@ -9,6 +9,8 @@ import { Logo } from "@/components/ui";
 
 const NOW = { ro: "ACUM", en: "NOW", bg: "СЕГА", hu: "MOST", de: "JETZT" } as const;
 const NEXT = { ro: "URMEAZĂ", en: "NEXT", bg: "СЛЕДВА", hu: "KÖVETKEZIK", de: "DANACH" } as const;
+/** shown instead of a set time when the artist isn't on site in time (a swap nobody approved) */
+const LATE = { ro: "ÎNTÂRZIE", en: "DELAYED", bg: "ЗАКЪСНЯВА", hu: "KÉSIK", de: "VERSPÄTET" } as const;
 
 // The LED wall: a fresh message (short wall version, cycling 5 languages) or Now / Next.
 // Stays dark on purpose: it is a stage screen seen at night.
@@ -49,15 +51,23 @@ export default function Wall() {
           <div className="rise space-y-12" key={lang}>
             {content.now && (
               <div>
-                <p className="font-mono text-xl tracking-[0.4em] text-flare">{NOW[lang]}</p>
-                <p className="font-display mt-3 text-7xl font-bold tracking-tight md:text-9xl">{content.now.artist}</p>
+                <p className="font-mono text-xl tracking-[0.4em] text-flare">
+                  {NOW[lang]}
+                  {content.now.late && ` · ${LATE[lang]}`}
+                </p>
+                <p className={`font-display mt-3 text-7xl font-bold tracking-tight md:text-9xl ${content.now.late ? "text-paper/45" : ""}`}>
+                  {content.now.artist}
+                </p>
               </div>
             )}
             {content.next && (
               <div>
                 <p className="font-mono text-lg tracking-[0.4em] text-paper/45">{NEXT[lang]}</p>
                 <p className="font-display mt-2 text-4xl font-semibold text-paper/80 md:text-5xl">
-                  {content.next.artist} <span className="font-mono text-signal">{content.next.time}</span>
+                  {content.next.artist}{" "}
+                  <span className={`font-mono ${content.next.late ? "text-flare" : "text-signal"}`}>
+                    {content.next.late ? LATE[lang] : content.next.time}
+                  </span>
                 </p>
               </div>
             )}

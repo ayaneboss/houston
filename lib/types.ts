@@ -12,7 +12,12 @@ export type SituationCard = {
   severity: "low" | "medium" | "high";
   title: string;
   what_happened: string;
-  options: { label: string; recommended?: boolean }[];
+  /**
+   * The choices ops has. The recommended one is what Approve sends. "hold" closes the card
+   * without a public message (Wait and see, Monitor only…); "compose" opens New announcement,
+   * optionally on a library item, and the announcement written there replaces this card.
+   */
+  options: { label: string; recommended?: boolean; do?: "hold" | "compose"; compose?: { kind: "template" | "statement"; id: string } }[];
   needs_artist_ok: boolean;
   artist_ok?: boolean;
   security_note?: string;
@@ -22,11 +27,19 @@ export type SituationCard = {
   wall?: Message;
   /** scenario minutes the wall keeps showing this before returning to Now/Next */
   wall_ttl_min?: number;
+  /** card ids whose wall message this one ends (an all-clear ends the rain warning) */
+  supersedes?: string[];
   /** set-time changes that take effect when the card is approved */
   lineup_changes?: { artist: string; time: string }[];
   /** empty = ops-only card: approving it acknowledges, nothing is broadcast */
   channels: Channel[];
-  status: "pending" | "approved";
+  status: "pending" | "approved" | "dismissed";
+  /** what ops chose when the card was closed without sending its message */
+  decision?: string;
+  /** the announcement ops wrote instead of this card */
+  replaced_by?: string;
+  /** wall-clock ms when the card was approved or dismissed */
+  decided_ms?: number;
   detected_at?: string;
   /** wall-clock ms when Houston raised the card (for the time-to-inform clock) */
   detected_ms?: number;
@@ -49,6 +62,12 @@ export type ScenarioEvent = {
   card?: Omit<SituationCard, "status">;
   /** this event is the artist team's OK for the given card id */
   confirms?: string;
+  /** the script only plays this event if that card was approved (no swap → no "NOVA on stage") */
+  requires?: string;
+  /** …or only if that card was NOT approved */
+  unless?: string;
+  /** set on the fired copy when its condition failed: it played, nothing happened */
+  skipped?: boolean;
   /** Romanian title, for events raised on the night */
   ro?: string;
 };
@@ -83,6 +102,9 @@ export type Broadcast = {
   message: Message;
   wall?: Message;
   wall_ttl_min?: number;
+  /** wall priority: a high-severity message is not pushed off the wall by a newer, lesser one */
+  severity?: SituationCard["severity"];
+  supersedes?: string[];
   /** wall-clock ms: card raised, and message out on every channel */
   detected_ms?: number;
   sent_ms?: number;
@@ -120,5 +142,16 @@ export type Action =
   | { type: "skipquiet/set"; on: boolean }
   | { type: "event/fire"; event: ScenarioEvent; nowMs: number; silent?: boolean }
   | { type: "card/approve"; id: string; sent_at: string; sent_min: number; nowMs: number }
-  /** a card made on the night (ops from the library, or a live-data rule), with its feed line */
-  | { type: "card/add"; card: Omit<SituationCard, "status">; event?: Omit<ScenarioEvent, "card">; nowMs: number };
+  /** close a card without a public message: "Wait and see", "Monitor only", or just not needed */
+  | { type: "card/dismiss"; id: string; decision?: string; nowMs: number }
+  /**
+   * A card made on the night (ops from the library, or a live-data rule), with its feed line.
+   * `replaces`: ops chose another option on that card and wrote this announcement instead.
+   */
+  | {
+      type: "card/add";
+      card: Omit<SituationCard, "status">;
+      event?: Omit<ScenarioEvent, "card">;
+      nowMs: number;
+      replaces?: { id: string; decision: string };
+    };

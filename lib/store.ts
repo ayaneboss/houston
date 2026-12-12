@@ -20,7 +20,10 @@ const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Publishable key (sb_publishable_…, Supabase's new name for the anon key); the old anon key also works.
 const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const TABLE = "houston_state";
-const KEY = "houston:state:v3";
+/** Each room keeps its own copy on this device, so two rooms open in one browser never mix. */
+const keyFor = (room: string) => `houston:state:v4:${room}`;
+const ROOM_KEY = "houston:room";
+let KEY = keyFor("main");
 
 export type Transport = "supabase" | "tabs";
 export type SyncStatus = { transport: Transport; connected: boolean; room: string };
@@ -51,13 +54,46 @@ function accept(incoming: HoustonState | null | undefined) {
   notify();
 }
 
-function roomFromUrl() {
-  const r = new URLSearchParams(window.location.search).get("room");
-  return r && /^[a-z0-9-]{1,32}$/i.test(r) ? r : "main";
+const validRoom = (r: string | null | undefined): r is string => !!r && /^[a-z0-9-]{1,32}$/i.test(r);
+const ROOM_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
+const newRoom = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ROOM_CHARS[b % ROOM_CHARS.length]).join("");
+
+/**
+ * Which room this page joins. `?room=` wins. Otherwise the room this device used last.
+ * /ops never falls back to the shared "main" room: a visitor gets a private room of their own
+ * (and the URL shows it), so nobody can drive someone else's night by accident.
+ */
+function pickRoom() {
+  const url = new URL(window.location.href);
+  const asked = url.searchParams.get("room");
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(ROOM_KEY);
+  } catch {}
+  let room = validRoom(asked) ? asked : null;
+  if (!room && url.pathname.startsWith("/ops")) {
+    room = validRoom(saved) && saved !== "main" ? saved : newRoom();
+    url.searchParams.set("room", room);
+    // after this render: the router listens to history changes
+    setTimeout(() => window.history.replaceState(window.history.state, "", url));
+  }
+  room ??= validRoom(saved) ? saved : "main";
+  try {
+    localStorage.setItem(ROOM_KEY, room);
+  } catch {}
+  return room;
+}
+
+/** A link to another Houston page in the same room. */
+export function roomHref(path: string, room: string) {
+  return `${path}${path.includes("?") ? "&" : "?"}room=${encodeURIComponent(room)}`;
 }
 
 function init() {
   if (state || typeof window === "undefined") return;
+  const room = pickRoom();
+  KEY = keyFor(room);
+  status = { ...status, room };
   try {
     const raw = localStorage.getItem(KEY);
     state = raw ? normalize(JSON.parse(raw)) : initialState();
@@ -65,15 +101,13 @@ function init() {
     state = initialState();
   }
 
-  channel = new BroadcastChannel("houston");
+  channel = new BroadcastChannel(`houston:${room}`);
   channel.onmessage = (e: MessageEvent<HoustonState>) => accept(e.data);
   window.addEventListener("storage", (e) => {
     if (e.key === KEY && e.newValue) accept(JSON.parse(e.newValue));
   });
 
   if (status.transport === "supabase") {
-    const room = roomFromUrl();
-    status = { ...status, room };
     sb = createClient(SB_URL!, SB_KEY!, { realtime: { params: { eventsPerSecond: 20 } } });
     sb.from(TABLE)
       .select("state")

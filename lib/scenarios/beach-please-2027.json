@@ -91,10 +91,12 @@
             "recommended": true
           },
           {
-            "label": "Add extra 39B buses from Eforie Nord"
+            "label": "Add extra 39B buses from Eforie Nord",
+            "do": "compose"
           },
           {
-            "label": "Do nothing"
+            "label": "Do nothing",
+            "do": "hold"
           }
         ],
         "needs_artist_ok": false,
@@ -132,7 +134,8 @@
             "recommended": true
           },
           {
-            "label": "Keep watching"
+            "label": "Keep watching",
+            "do": "hold"
           }
         ],
         "needs_artist_ok": false,
@@ -161,10 +164,16 @@
             "recommended": true
           },
           {
-            "label": "Push all sets 60 min"
+            "label": "Push all sets 60 min",
+            "do": "compose",
+            "compose": {
+              "kind": "statement",
+              "id": "new-times"
+            }
           },
           {
-            "label": "Wait and see"
+            "label": "Wait and see",
+            "do": "hold"
           }
         ],
         "needs_artist_ok": true,
@@ -228,10 +237,16 @@
             "recommended": true
           },
           {
-            "label": "Pause the Main Stage"
+            "label": "Pause the Main Stage",
+            "do": "compose",
+            "compose": {
+              "kind": "statement",
+              "id": "show-paused"
+            }
           },
           {
-            "label": "Monitor only"
+            "label": "Monitor only",
+            "do": "hold"
           }
         ],
         "needs_artist_ok": false,
@@ -272,6 +287,7 @@
       "id": "e5b",
       "t": "23:20",
       "type": "weather",
+      "requires": "c3",
       "title": "Storm cell has passed. Radar clear for the next 2 h",
       "card": {
         "id": "c3b",
@@ -305,13 +321,17 @@
           "bg": "Дъждът спря · Терасите са отворени",
           "hu": "Elállt az eső · Nyitnak a teraszok",
           "de": "Regen vorbei · Terrassen wieder offen"
-        }
+        },
+        "supersedes": [
+          "c3"
+        ]
       }
     },
     {
       "id": "e6",
       "t": "00:30",
       "type": "schedule",
+      "requires": "c2",
       "title": "NOVA on stage",
       "card": {
         "id": "c4",
@@ -366,7 +386,8 @@
             "recommended": true
           },
           {
-            "label": "Open all gates at once"
+            "label": "Open all gates at once",
+            "do": "compose"
           }
         ],
         "needs_artist_ok": false,

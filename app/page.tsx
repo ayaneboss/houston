@@ -15,7 +15,7 @@ const STEPS: { n: string; title: string; text: string; icon: ReactNode }[] = [
   {
     n: "01",
     title: "Watch",
-    text: "Flights, weather radar and traffic around the resort, checked every minute.",
+    text: "Artist flights, the weather forecast and road traffic around the resort, in one feed.",
     icon: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -153,12 +153,12 @@ export default function Home() {
           <div className="glass rounded-phi-5 p-8 lg:col-span-3">
             <h3 className="font-display text-2xl font-semibold tracking-tight">Every signal in one feed</h3>
             <p className="mt-3 max-w-md leading-relaxed text-ink-2">
-              Artist flights, rain radar and road traffic arrive in one place, in order, in plain words.
+              Artist flights, the rain forecast and road traffic arrive in one place, in order, in plain words.
             </p>
             <ul className="mt-7 space-y-2.5">
               {[
                 { t: "19:15", type: "flight", dot: "bg-signal", text: "Headliner's jet hasn't left Milan, 15 min past take-off" },
-                { t: "22:40", type: "weather", dot: "bg-[#2a9bb0]", text: "Storm cell 20 min away, moving south-east" },
+                { t: "22:40", type: "weather", dot: "bg-[#2a9bb0]", text: "Storm cell 20 min away, coming in from the west" },
                 { t: "16:00", type: "traffic", dot: "bg-flare", text: "DN39 from Eforie at 2× normal travel time" },
               ].map((r) => (
                 <li key={r.t} className="glass-inset flex items-center gap-4 rounded-phi-4 px-4 py-3 text-sm">
@@ -177,7 +177,7 @@ export default function Home() {
           <div className="glass flex flex-col rounded-phi-5 p-8 lg:col-span-2">
             <h3 className="font-display text-2xl font-semibold tracking-tight">One approval, nothing else</h3>
             <p className="mt-3 leading-relaxed text-ink-2">
-              Each card shows what happened, the recommended option and the exact message. One click sends it.
+              Each card shows what happened, the options and the exact message. One click sends the recommended one; any other choice is one click too.
             </p>
             <div className="glass-inset mt-7 flex-1 rounded-phi-4 p-5">
               <div className="flex items-center justify-between">
@@ -247,7 +247,7 @@ export default function Home() {
         >
           <Eyebrow>Built for NIBIRU and Beach, Please!</Eyebrow>
           <h2 className="font-display mx-auto mt-4 max-w-3xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl">
-            The whole crowd, informed in under a minute.
+            One approval. Every channel, five languages.
           </h2>
           <div className="mt-9 flex justify-center">
             <a

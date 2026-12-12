@@ -33,6 +33,7 @@ const MINUTES = /(\d+)\s*(min|perc|мин)/i;
 
 const NOW = { ro: "ACUM", en: "NOW", bg: "СЕГА", hu: "MOST", de: "JETZT" } as const;
 const NEXT = { ro: "URMEAZĂ", en: "NEXT", bg: "СЛЕДВА", hu: "KÖVETKEZIK", de: "DANACH" } as const;
+const LATE = { ro: "ÎNTÂRZIE", en: "DELAYED", bg: "ЗАКЪСНЯВА", hu: "KÉSIK", de: "VERSPÄTET" } as const;
 
 function splitRow(part: string): Row {
   const m = part.match(TIME);
@@ -85,10 +86,18 @@ export function screenContent(s: HoustonState, minutes: number, preview?: Source
       kind: "nownext",
       key: `nn-${now?.artist ?? ""}-${next?.artist ?? ""}`,
       byLang: (l) => ({
-        kicker: now ? NOW[l] : NEXT[l],
+        kicker: now ? (now.late ? `${NOW[l]} · ${LATE[l]}` : NOW[l]) : NEXT[l],
         head: (now ?? next)?.artist,
         rows: [],
-        sub: now && next ? `${NEXT[l]} · ${next.artist} ${next.time}` : !now && next ? next.time : undefined,
+        // a late artist gets "DELAYED" instead of a set time nobody can keep
+        sub:
+          now && next
+            ? `${NEXT[l]} · ${next.artist} ${next.late ? LATE[l] : next.time}`
+            : !now && next
+              ? next.late
+                ? LATE[l]
+                : next.time
+              : undefined,
         short: formatTime(minutes),
         rain: false,
       }),

@@ -7,9 +7,30 @@ import { Badge } from "@/components/ui";
 import { fmtDur, useT, useUiLang } from "@/lib/i18n";
 import { cardText } from "@/lib/scenarios/ro";
 import { SocialDrafts } from "@/components/ops/SocialDrafts";
+import { openComposer } from "@/components/ops/NewAnnouncement";
 
-/** One situation card: what happened, the options, the 5-language message, and the one button. */
-export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: SituationCard; time: string; minute: number; sentAt?: string; told?: number }) {
+const dismiss = (id: string, decision?: string) => dispatch({ type: "card/dismiss", id, decision, nowMs: Date.now() });
+
+/**
+ * One situation card: what happened, the options, the 5-language message, and the decision.
+ * Approve sends the recommended option. Every other option is a real choice: "send nothing"
+ * closes the card, "write it" opens New announcement and the text written there replaces it.
+ */
+export function DecisionCard({
+  card: c,
+  time,
+  minute,
+  sentAt,
+  told,
+  clockWaits,
+}: {
+  card: SituationCard;
+  time: string;
+  minute: number;
+  sentAt?: string;
+  told?: number;
+  clockWaits?: boolean;
+}) {
   const t = useT();
   const ui = useUiLang();
   // the message tab follows the dashboard language until someone picks another one
@@ -19,10 +40,23 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
   const blocked = c.needs_artist_ok && !c.artist_ok;
   const internal = c.channels.length === 0 || !c.message;
   const done = c.status === "approved";
+  const closed = c.status === "dismissed";
+  const optionText = (label?: string) => {
+    const i = c.options.findIndex((o) => o.label === label);
+    return i >= 0 ? (text.options[i] ?? label) : label;
+  };
+  const choose = (o: SituationCard["options"][number], i: number) => {
+    const label = text.options[i] ?? o.label;
+    if (o.do === "compose") {
+      openComposer({ replaces: { id: c.id, decision: o.label }, heading: t.insteadOf(text.title, label), what: { title: c.title, option: o.label }, preset: o.compose });
+      return;
+    }
+    if (window.confirm(t.confirmHold(label))) dismiss(c.id, o.label);
+  };
   const sevTone = c.severity === "high" ? "alert" : c.severity === "medium" ? "flare" : "neutral";
 
   return (
-    <article className={`glass-inset rise rounded-phi-4 p-5 transition ${done ? "opacity-60" : ""}`}>
+    <article className={`glass-inset rise rounded-phi-4 p-5 transition ${done || closed ? "opacity-60" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <span className="font-mono text-xs text-ink-3">{t.detected} {c.detected_at}</span>
@@ -34,6 +68,8 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
           {internal && <Badge tone="signal">{t.opsOnly}</Badge>}
           {done ? (
             <Badge tone="ok">{internal ? t.done : t.sent}</Badge>
+          ) : closed ? (
+            <Badge>{t.dismissed}</Badge>
           ) : (
             <Badge tone={sevTone} pulse={c.severity === "high"}>
               {t.severity[c.severity]}
@@ -59,6 +95,14 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
                   <span className="shrink-0 text-[11px] font-semibold tracking-wide text-[#8a5512] uppercase">
                     {t.recommended}
                   </span>
+                )}
+                {!o.recommended && o.do && (
+                  <button
+                    onClick={() => choose(o, i)}
+                    className="shrink-0 rounded-full bg-white/60 px-2.5 py-0.5 text-xs font-semibold text-ink-2 ring-1 ring-ink/10 transition hover:bg-white hover:text-ink"
+                  >
+                    {o.do === "compose" ? t.composeOption : t.holdOption}
+                  </button>
                 )}
               </li>
             ))}
@@ -113,6 +157,18 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
             >
               {internal ? t.acknowledge : t.approve}
             </button>
+            <button
+              onClick={() => window.confirm(t.confirmDismiss) && dismiss(c.id)}
+              className="rounded-full px-3 py-2 text-sm font-medium text-ink-3 transition hover:bg-ink/[.05] hover:text-ink"
+            >
+              {t.dismiss}
+            </button>
+            {clockWaits && (
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] tracking-wide text-ink-3 uppercase">
+                <span className="h-2 w-2 rounded-full bg-ink-3/60" />
+                {t.clockWaits}
+              </span>
+            )}
             {c.needs_artist_ok && (
               <span
                 className={`inline-flex items-center gap-2 text-sm font-medium ${c.artist_ok ? "text-[#1f6e4a]" : "text-[#8a5512]"}`}
@@ -131,7 +187,13 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
         </p>
       )}
       {done && internal && <p className="mt-2 text-sm text-[#245f91]">{t.acknowledged}</p>}
-      <SocialDrafts card={c} ui={ui} />
+      {closed && (
+        <p className="mt-2 text-sm text-ink-2">
+          {c.decision ? t.decided(optionText(c.decision) ?? c.decision) : t.closedNoSend}
+          {c.replaced_by && <> {t.replacedBy}</>}
+        </p>
+      )}
+      {!closed && <SocialDrafts card={c} ui={ui} />}
     </article>
   );
 }

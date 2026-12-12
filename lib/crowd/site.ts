@@ -27,9 +27,9 @@ export const NODES: [number, number][] = [
   [640, 140], // 9
   [790, 160], // 10
   [330, 290], // 11 Medical tent
-  [460, 235], // 12 Food court
-  [620, 290], // 13 Covered market
-  [790, 280], // 14 Beach Dome
+  [460, 235], // 12 Berăria NIBIRU (food & beer hall)
+  [620, 290], // 13 Promenade arcades
+  [790, 280], // 14 Arena hall
   [330, 410], // 15 Main Stage west
   [470, 360], // 16 Main Stage back
   [610, 410], // 17 Main Stage east
@@ -93,9 +93,10 @@ export const ZONES: Record<ZoneId, Zone> = {
   main: { id: "main", name: "Main Stage", x: 470, y: 425, rx: 135, ry: 55, node: 16 },
   front: { id: "front", name: "Main Stage front", x: 470, y: 478, rx: 75, ry: 18, node: 16 },
   orbit: { id: "orbit", name: "Orbit Stage", x: 175, y: 195, rx: 65, ry: 55, node: 5 },
-  dome: { id: "dome", name: "Beach Dome", x: 800, y: 270, rx: 55, ry: 50, node: 14, covered: true, shelter: 20000 },
-  food: { id: "food", name: "Food court", x: 460, y: 232, rx: 70, ry: 32, node: 12, covered: true, shelter: 25000 },
-  market: { id: "market", name: "Covered market", x: 615, y: 245, rx: 42, ry: 22, node: 13, covered: true, shelter: 10000 },
+  // the three covered places are the ones the rain message names (NIBIRU Arena hall, Berăria NIBIRU, Promenade arcades)
+  dome: { id: "dome", name: "Arena hall", x: 800, y: 270, rx: 55, ry: 50, node: 14, covered: true, shelter: 20000 },
+  food: { id: "food", name: "Berăria NIBIRU", x: 460, y: 232, rx: 70, ry: 32, node: 12, covered: true, shelter: 25000 },
+  market: { id: "market", name: "Promenade arcades", x: 615, y: 245, rx: 42, ry: 22, node: 13, covered: true, shelter: 10000 },
   bars: { id: "bars", name: "Bars", x: 735, y: 470, rx: 50, ry: 30, node: 18 },
   garden: { id: "garden", name: "Planet garden", x: 215, y: 350, rx: 60, ry: 55, node: 6 },
 };

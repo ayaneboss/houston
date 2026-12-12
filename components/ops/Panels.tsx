@@ -205,7 +205,8 @@ export function Feed({ s }: { s: HoustonState }) {
     <Panel title={t.feed} right={<span className="font-mono text-xs text-ink-3">{t.feedSources}</span>}>
       {s.events.length === 0 && <p className="text-sm text-ink-3">{t.feedQuiet}</p>}
       <ul className="max-h-80 divide-y divide-ink/[.07] overflow-y-auto">
-        {[...s.events].reverse().map((e) => (
+        {/* skipped = a scripted event whose condition failed (no swap → no "NOVA on stage") */}
+        {[...s.events].filter((e) => !e.skipped).reverse().map((e) => (
           <li key={e.id} className="rise flex gap-3 py-2.5 text-sm leading-snug first:pt-0">
             <span className="w-11 shrink-0 font-mono text-xs text-ink-3">{e.t}</span>
             <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TYPE_DOT[e.type]}`} />

@@ -1,10 +1,11 @@
 # Houston day simulation
 
 - Night 14:00 → 06:30 at 60×, 9 events
-- Demo mode (skip quiet time): 2 min 2 s from Start to the exit message, 3 min 2 s incl. exit finale
-- Full length:                 17 min 15 s real time
+- Demo mode (skip quiet time): 2 min 46 s from Start to the exit message, 3 min 46 s incl. exit finale
+- Full length:                 18 min 15 s real time
 - Late jet first flagged to ops at 19:15, public card at 20:15
 - Cards handled: 7/7 · broadcasts: 6
+- No-swap night: 6 cards, 4 broadcasts, events skipped: e6
 
 ## Issues found automatically
 - none
@@ -17,11 +18,11 @@
 15:59…  (quiet)
 16:00  SIGNAL  [traffic] DN39 from Eforie at 2× normal travel time (~70 min)
 16:00    CARD  c1 (medium) "Arrivals: DN39 is jammed from the north"
+16:00    CLOCK auto-paused for c1
+16:00  APPROVE c1 · 0 min after detection
+16:00  PLAN    leave 17:40 · gate A · arrive 18:50
 16:01…  (quiet)
-16:04  APPROVE c1 · 4 min after detection
-16:04  PLAN    leave 17:40 · gate A · arrive 18:50
-16:05…  (quiet)
-16:10  SKIP    demo mode jumps to 19:13
+16:06  SKIP    demo mode jumps to 19:13
 19:13  PLAN    headliner NOVA 23:00 · next KAIRA 19:30 · gate A
 19:14…  (quiet)
 19:15  SIGNAL  [flight] Early warning: NOVA's jet hasn't left Milan, 15 min past planned take-off
@@ -40,12 +41,12 @@
 20:16…  (quiet)
 20:20  SIGNAL  [schedule] NOVA's team confirms the swap
 20:20    ARTIST OK for c2
+20:20    CLOCK auto-paused for c2
+20:20  APPROVE c2 · 5 min after detection
+20:20  WALL    MESSAGE "NEW TIMES · ECHO 9 23:00 · NOVA 00:30"
+20:20  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · gate A
 20:21…  (quiet)
-20:24  APPROVE c2 · 9 min after detection
-20:24  WALL    MESSAGE "NEW TIMES · ECHO 9 23:00 · NOVA 00:30"
-20:24  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · gate A
-20:25…  (quiet)
-20:30  SKIP    demo mode jumps to 22:38
+20:26  SKIP    demo mode jumps to 22:38
 22:38  WALL    NOW VORTEX BOYS · NEXT ECHO 9 23:00
 22:38  PLAN    headliner NOVA 00:30 · next ECHO 9 23:00 · gate A
 22:39…  (quiet)
@@ -65,25 +66,106 @@
 23:19…  (quiet)
 23:20  SIGNAL  [weather] Storm cell has passed. Radar clear for the next 2 h
 23:20    CARD  c3b (low) "All clear: rain is over"
+23:20    CLOCK auto-paused for c3b
+23:20  APPROVE c3b · 0 min after detection
+23:20  WALL    MESSAGE "Rain's over · Terraces open again"
+23:20  PLAN    headliner NOVA 00:30 · next — · gate A
 23:21…  (quiet)
-23:24  APPROVE c3b · 4 min after detection
-23:24  WALL    MESSAGE "Rain's over · Terraces open again"
-23:24  PLAN    headliner NOVA 00:30 · next — · gate A
-23:25…  (quiet)
-23:30  SKIP    demo mode jumps to 00:28
+23:26  SKIP    demo mode jumps to 00:28
 00:28  WALL    NOW ECHO 9 · NEXT NOVA 00:30
 00:29…  (quiet)
 00:30  SIGNAL  [schedule] NOVA on stage
 00:30    CARD  c4 (low) "Headliner is on stage"
+00:30    CLOCK auto-paused for c4
 00:30  WALL    NOW NOVA · NEXT LUNA RAY 02:00
 00:30  PLAN    headliner NOVA 00:30 · next LUNA RAY 02:00 · gate A
+00:30  APPROVE c4 · 0 min after detection
+00:30  WALL    MESSAGE "ON STAGE NOW: NOVA"
 00:31…  (quiet)
-00:34  APPROVE c4 · 4 min after detection
-00:34  WALL    MESSAGE "ON STAGE NOW: NOVA"
-00:35…  (quiet)
-00:40  SKIP    demo mode jumps to 05:28
+00:36  SKIP    demo mode jumps to 05:28
 05:28  WALL    NOW DJ ORBIT · NEXT —
 05:28  PLAN    headliner NOVA 00:30 · next — · gate A
+05:29…  (quiet)
+05:30  SIGNAL  [crowd] Last set ends. 118,000 still on site
+05:30    CARD  c5 (high) "Exit: everyone is about to leave at once"
+05:30    CLOCK auto-paused for c5
+05:30  WALL    logo
+05:30  APPROVE c5 · 0 min after detection
+05:30  WALL    MESSAGE "EXIT BY GATE · D 05:30 · C 05:45 · B 06:00 · A 06:15"
+05:30  PLAN    exit wave gate A 06:15
+05:31…  (quiet)
+06:15  PLAN    gate A leaving now
+06:16…  (quiet)
+06:30  END     clock stops
+06:30  WALL    logo
+```
+
+## Ops says no to the swap (demo mode)
+```
+14:00  SKIP    demo mode jumps to 15:58
+15:58  WALL    NOW — · NEXT KAIRA 19:30
+15:58  PLAN    (none)
+15:59…  (quiet)
+16:00  SIGNAL  [traffic] DN39 from Eforie at 2× normal travel time (~70 min)
+16:00    CARD  c1 (medium) "Arrivals: DN39 is jammed from the north"
+16:00    CLOCK auto-paused for c1
+16:00  APPROVE c1 · 0 min after detection
+16:00  PLAN    leave 17:40 · gate A · arrive 18:50
+16:01…  (quiet)
+16:06  SKIP    demo mode jumps to 19:13
+19:13  PLAN    headliner NOVA 23:00 · next KAIRA 19:30 · gate A
+19:14…  (quiet)
+19:15  SIGNAL  [flight] Early warning: NOVA's jet hasn't left Milan, 15 min past planned take-off
+19:15    CARD  c0 (medium, ops only) "Watch: headliner's jet hasn't taken off"
+19:16…  (quiet)
+19:19  ACK     c0 · 4 min after detection
+19:20…  (quiet)
+19:22  SKIP    demo mode jumps to 20:13
+20:13  WALL    NOW KAIRA · NEXT VORTEX BOYS 21:00
+20:13  PLAN    headliner NOVA 23:00 · next VORTEX BOYS 21:00 · gate A
+20:14…  (quiet)
+20:15  SIGNAL  [flight] NOVA's jet still on the ground in Milan, 75 min late
+20:15    CARD  c2 (high) "Headliner will land after their set time"
+20:15    CLOCK auto-paused for c2
+20:15  START   presenter resumes (c2 waits for artist OK)
+20:16…  (quiet)
+20:20  SIGNAL  [schedule] NOVA's team confirms the swap
+20:20    ARTIST OK for c2
+20:20    CLOCK auto-paused for c2
+20:20  CLOSE   c2 · "Wait and see", nothing sent
+20:21…  (quiet)
+20:23  SKIP    demo mode jumps to 22:38
+22:38  WALL    NOW VORTEX BOYS · NEXT NOVA DELAYED
+22:38  PLAN    headliner NOVA 23:00 · next — · gate A
+22:39…  (quiet)
+22:40  SIGNAL  [weather] Rain radar: storm cell 20 min away, moving in from the west-south-west
+22:40    CARD  c3 (high) "Storm in 20 minutes over the site"
+22:40    CLOCK auto-paused for c3
+22:40  APPROVE c3 · 0 min after detection
+22:40  WALL    MESSAGE "Rain in 20 min · Shelter: Arena hall, Berăria, Promenade arcades"
+22:40  PLAN    rain: shelter in Arena hall / Berăria / arcades
+22:41…  (quiet)
+22:46  SKIP    demo mode jumps to 23:03
+23:03…  (quiet)
+23:05  SIGNAL  [flight] NOVA landed at Constanța (CND). Convoy ETA 23:50
+23:06…  (quiet)
+23:08  SKIP    demo mode jumps to 23:18
+23:18  WALL    NOW NOVA (DELAYED) · NEXT ECHO 9 00:30
+23:19…  (quiet)
+23:20  SIGNAL  [weather] Storm cell has passed. Radar clear for the next 2 h
+23:20    CARD  c3b (low) "All clear: rain is over"
+23:20    CLOCK auto-paused for c3b
+23:20  APPROVE c3b · 0 min after detection
+23:20  WALL    MESSAGE "Rain's over · Terraces open again"
+23:20  PLAN    headliner NOVA 23:00 · next ECHO 9 00:30 · gate A
+23:21…  (quiet)
+23:26  SKIP    demo mode jumps to 00:28
+00:28  WALL    NOW NOVA · NEXT ECHO 9 00:30
+00:29…  (quiet)
+00:30  SKIP    e6 "NOVA on stage" (needs c2)
+00:30  SKIP    demo mode jumps to 05:28
+05:28  WALL    NOW DJ ORBIT · NEXT —
+05:28  PLAN    headliner NOVA 23:00 · next — · gate A
 05:29…  (quiet)
 05:30  SIGNAL  [crowd] Last set ends. 118,000 still on site
 05:30    CARD  c5 (high) "Exit: everyone is about to leave at once"
@@ -224,11 +306,13 @@
 15:59  ·
 16:00  SIGNAL  [traffic] DN39 from Eforie at 2× normal travel time (~70 min)
 16:00    CARD  c1 (medium) "Arrivals: DN39 is jammed from the north"
+16:00    CLOCK auto-paused for c1
+16:00  APPROVE c1 · 0 min after detection
+16:00  PLAN    leave 17:40 · gate A · arrive 18:50
 16:01  ·
 16:02  ·
 16:03  ·
-16:04  APPROVE c1 · 4 min after detection
-16:04  PLAN    leave 17:40 · gate A · arrive 18:50
+16:04  ·
 16:05  ·
 16:06  ·
 16:07  ·
@@ -491,12 +575,14 @@
 20:19  ·
 20:20  SIGNAL  [schedule] NOVA's team confirms the swap
 20:20    ARTIST OK for c2
+20:20    CLOCK auto-paused for c2
+20:20  APPROVE c2 · 5 min after detection
+20:20  WALL    MESSAGE "NEW TIMES · ECHO 9 23:00 · NOVA 00:30"
+20:20  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · gate A
 20:21  ·
 20:22  ·
 20:23  ·
-20:24  APPROVE c2 · 9 min after detection
-20:24  WALL    MESSAGE "NEW TIMES · ECHO 9 23:00 · NOVA 00:30"
-20:24  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · gate A
+20:24  ·
 20:25  ·
 20:26  ·
 20:27  ·
@@ -512,11 +598,11 @@
 20:37  ·
 20:38  ·
 20:39  ·
-20:40  ·
+20:40  WALL    NOW KAIRA · NEXT VORTEX BOYS 21:00
 20:41  ·
 20:42  ·
 20:43  ·
-20:44  WALL    NOW KAIRA · NEXT VORTEX BOYS 21:00
+20:44  ·
 20:45  ·
 20:46  ·
 20:47  ·
@@ -680,12 +766,14 @@
 23:19  ·
 23:20  SIGNAL  [weather] Storm cell has passed. Radar clear for the next 2 h
 23:20    CARD  c3b (low) "All clear: rain is over"
+23:20    CLOCK auto-paused for c3b
+23:20  APPROVE c3b · 0 min after detection
+23:20  WALL    MESSAGE "Rain's over · Terraces open again"
+23:20  PLAN    headliner NOVA 00:30 · next — · gate A
 23:21  ·
 23:22  ·
 23:23  ·
-23:24  APPROVE c3b · 4 min after detection
-23:24  WALL    MESSAGE "Rain's over · Terraces open again"
-23:24  PLAN    headliner NOVA 00:30 · next — · gate A
+23:24  ·
 23:25  ·
 23:26  ·
 23:27  ·
@@ -696,11 +784,11 @@
 23:32  ·
 23:33  ·
 23:34  ·
-23:35  ·
+23:35  WALL    NOW ECHO 9 · NEXT NOVA 00:30
 23:36  ·
 23:37  ·
 23:38  ·
-23:39  WALL    NOW ECHO 9 · NEXT NOVA 00:30
+23:39  ·
 23:40  ·
 23:41  ·
 23:42  ·
@@ -753,13 +841,15 @@
 00:29  ·
 00:30  SIGNAL  [schedule] NOVA on stage
 00:30    CARD  c4 (low) "Headliner is on stage"
+00:30    CLOCK auto-paused for c4
 00:30  WALL    NOW NOVA · NEXT LUNA RAY 02:00
 00:30  PLAN    headliner NOVA 00:30 · next LUNA RAY 02:00 · gate A
+00:30  APPROVE c4 · 0 min after detection
+00:30  WALL    MESSAGE "ON STAGE NOW: NOVA"
 00:31  ·
 00:32  ·
 00:33  ·
-00:34  APPROVE c4 · 4 min after detection
-00:34  WALL    MESSAGE "ON STAGE NOW: NOVA"
+00:34  ·
 00:35  ·
 00:36  ·
 00:37  ·
@@ -770,11 +860,11 @@
 00:42  ·
 00:43  ·
 00:44  ·
-00:45  ·
+00:45  WALL    NOW NOVA · NEXT LUNA RAY 02:00
 00:46  ·
 00:47  ·
 00:48  ·
-00:49  WALL    NOW NOVA · NEXT LUNA RAY 02:00
+00:49  ·
 00:50  ·
 00:51  ·
 00:52  ·

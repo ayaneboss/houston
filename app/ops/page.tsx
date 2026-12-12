@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { useHouston, useSyncStatus } from "@/lib/store";
+import { roomHref, useHouston, useSyncStatus } from "@/lib/store";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { useScenarioDriver } from "@/lib/player";
 import { getScenario } from "@/lib/scenarios";
@@ -20,6 +20,8 @@ import { CrowdHeat } from "@/components/ops/CrowdHeat";
 import { SimDock } from "@/components/ops/SimDock";
 import { StageScreens } from "@/components/venue/StageScreens";
 
+const RANK = { high: 0, medium: 1, low: 2 } as const;
+
 // The festival-day console: what ops sees on the day. The simulation that drives it lives
 // in the separate dock (bottom right).
 export default function Ops() {
@@ -31,8 +33,12 @@ export default function Ops() {
   const minutes = scenarioMinutes(s.clock, now || s.clock.anchorMs);
   const time = formatTime(minutes);
 
+  // Open cards first, the most severe on top (then newest); decided cards below, newest first.
   const cards = [...s.cards].sort(
-    (a, b) => Number(a.status === "approved") - Number(b.status === "approved") || s.cards.indexOf(b) - s.cards.indexOf(a),
+    (a, b) =>
+      Number(a.status !== "pending") - Number(b.status !== "pending") ||
+      (a.status === "pending" ? RANK[a.severity] - RANK[b.severity] : 0) ||
+      s.cards.indexOf(b) - s.cards.indexOf(a),
   );
   const pending = s.cards.filter((c) => c.status === "pending").length;
   const live = sync.transport !== "supabase" || sync.connected;
@@ -57,6 +63,24 @@ export default function Ops() {
             <h1 className="font-display text-lg font-semibold tracking-tight">
               {FESTIVAL.name} · {t.day} · {FESTIVAL.place}
             </h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
+              <span title={t.roomHint}>
+                {t.room} <span className="font-mono font-semibold text-ink-2">{sync.room}</span>
+              </span>
+              <span aria-hidden>·</span>
+              <span>{t.screens}:</span>
+              {(
+                [
+                  ["/wall", t.screenWall],
+                  ["/phone", t.screenPhone],
+                  ["/venue", t.screenVenue],
+                ] as const
+              ).map(([path, label]) => (
+                <a key={path} href={roomHref(path, sync.room)} target="_blank" rel="noreferrer" className="font-medium text-signal hover:underline">
+                  {label}
+                </a>
+              ))}
+            </p>
           </div>
         </div>
 
@@ -114,6 +138,7 @@ export default function Ops() {
                   minute={Math.floor(minutes)}
                   sentAt={s.broadcasts.find((b) => b.card_id === c.id)?.sent_at}
                   told={informedMs(s.broadcasts.find((b) => b.card_id === c.id))}
+                  clockWaits={s.clock.pausedFor === c.id}
                 />
               ))}
             </div>

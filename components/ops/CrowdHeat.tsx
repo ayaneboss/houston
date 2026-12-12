@@ -22,9 +22,9 @@ const ZONE_RO: Record<ZoneId, string> = {
   main: "Main Stage",
   front: "Fața Main Stage",
   orbit: "Orbit Stage",
-  dome: "Beach Dome",
-  food: "Food court",
-  market: "Piața acoperită",
+  dome: "Sala Arena",
+  food: "Berăria NIBIRU",
+  market: "Arcadele Promenadei",
   bars: "Baruri",
   garden: "Grădina Planet",
 };

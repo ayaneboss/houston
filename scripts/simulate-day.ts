@@ -1,14 +1,17 @@
 /**
  * Headless full-day simulation: runs the real reducer, player, wall and visitor-plan logic
  * minute by minute from 14:00 to the end of the night with a scripted ops operator, and logs
- * what every screen shows. Runs the night twice: demo mode (skip quiet time) and full length.
+ * what every screen shows. Runs the night three times: demo mode (skip quiet time), full length,
+ * and a night where ops says no to the NOVA swap ("Wait and see"), to check the script and the
+ * screens follow the decision. Then checks wall priority, late approvals and time to approval.
  *
  *   bun scripts/simulate-day.ts [startHH:MM]
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { formatTime, initialState, reduce, scenarioMinutes } from "../lib/reducer";
 import { nextStep } from "../lib/player-core";
-import { planFor, wallContent, type PlanStage, type WallContent } from "../lib/live";
+import { activeWall, planFor, wallContent, type PlanStage, type WallContent } from "../lib/live";
+import { crowdOnSite } from "../lib/festival";
 import { getScenario, toMinutes } from "../lib/scenarios";
 import { LANGS, type Action, type HoustonState } from "../lib/types";
 
@@ -23,7 +26,7 @@ const scenario = getScenario(initialState().scenario);
 function describeWall(w: WallContent): string {
   if (w.kind === "message") return `MESSAGE "${(w.broadcast.wall ?? w.broadcast.message).en}"`;
   if (w.kind === "nownext")
-    return `NOW ${w.now?.artist ?? "—"} · NEXT ${w.next ? `${w.next.artist} ${w.next.time}` : "—"}`;
+    return `NOW ${w.now ? `${w.now.artist}${w.now.late ? " (DELAYED)" : ""}` : "—"} · NEXT ${w.next ? `${w.next.artist} ${w.next.late ? "DELAYED" : w.next.time}` : "—"}`;
   return "logo";
 }
 
@@ -47,7 +50,10 @@ function describePlan(p: PlanStage | null): string {
 
 type Run = { lines: string[]; realSec: number; exitSentMs: number; s: HoustonState; issues: string[]; wallLog: [number, string][] };
 
-function run(skipQuiet: boolean): Run {
+/** What the scripted operator does with a card: approve it, or close it with one of its options. */
+type Policy = Record<string, { hold: string }>;
+
+function run(skipQuiet: boolean, policy: Policy = {}): Run {
   let realMs = 0;
   let s = initialState();
   const act = (a: Action) => (s = reduce(s, a));
@@ -58,6 +64,7 @@ function run(skipQuiet: boolean): Run {
   const issues: string[] = [];
   const wallLog: [number, string][] = [];
   const actionableSince = new Map<string, number>(); // card id -> realMs it became actionable
+  const actionableMin = new Map<string, number>(); // card id -> scenario minute it became actionable
   let lastWall = "";
   let lastPlan = "";
   let lastMinute = -1;
@@ -73,6 +80,10 @@ function run(skipQuiet: boolean): Run {
     if (step?.kind === "fire") {
       const e = step.event;
       act({ type: "event/fire", event: e, nowMs: realMs });
+      if (s.events.at(-1)?.skipped) {
+        lines.push(`${t()}  SKIP    ${e.id} "${e.title}" (needs ${e.requires ?? `not ${e.unless}`})`);
+        continue;
+      }
       lines.push(`${t()}  SIGNAL  [${e.type}] ${e.title}`);
       if (e.card) lines.push(`${t()}    CARD  ${e.card.id} (${e.card.severity}${e.card.channels.length ? "" : ", ops only"}) "${e.card.title}"`);
       if (e.confirms) lines.push(`${t()}    ARTIST OK for ${e.confirms}`);
@@ -88,14 +99,27 @@ function run(skipQuiet: boolean): Run {
     // Operator.
     for (const c of s.cards) {
       if (c.status !== "pending" || (c.needs_artist_ok && !c.artist_ok)) continue;
-      if (!actionableSince.has(c.id)) actionableSince.set(c.id, realMs);
+      if (!actionableSince.has(c.id)) {
+        actionableSince.set(c.id, realMs);
+        actionableMin.set(c.id, Math.floor(scenarioMinutes(s.clock, realMs)));
+      }
       const paused = !s.clock.running && s.clock.pausedFor === c.id;
       const wait = (paused ? PRESENTER_TALK_SEC : OPERATOR_READ_SEC) * 1000;
       if (realMs - actionableSince.get(c.id)! >= wait) {
         minute = scenarioMinutes(s.clock, realMs);
-        act({ type: "card/approve", id: c.id, sent_at: t(), sent_min: Math.floor(minute), nowMs: realMs });
         const delay = Math.floor(minute) - toMinutes(c.detected_at!);
+        const hold = policy[c.id]?.hold;
+        if (hold) {
+          act({ type: "card/dismiss", id: c.id, decision: hold, nowMs: realMs });
+          lines.push(`${t()}  CLOSE   ${c.id} · "${hold}", nothing sent`);
+          continue;
+        }
+        act({ type: "card/approve", id: c.id, sent_at: t(), sent_min: Math.floor(minute), nowMs: realMs });
         lines.push(`${t()}  ${c.channels.length ? "APPROVE" : "ACK    "} ${c.id} · ${delay} min after detection`);
+        // The clock waits for public cards, so the night can't run on past an open decision
+        // (a card waiting for the artist team counts from their OK).
+        const late = Math.floor(minute) - actionableMin.get(c.id)!;
+        if (c.channels.length && late > 1) issues.push(`${c.id} went out ${late} scenario min after ops could send it`);
         if (c.id === "c5") exitSentMs = realMs;
       }
     }
@@ -164,6 +188,44 @@ const scriptIssues: string[] = [];
 
 const demo = run(true);
 const full = run(false);
+const noSwap = run(true, { c2: { hold: "Wait and see" } });
+
+// ---- the night where ops says no to the swap --------------------------------------------
+const decisionIssues: string[] = [];
+{
+  if (noSwap.s.cards.some((c) => c.id === "c4")) decisionIssues.push(`"NOVA on stage" card raised although the swap was never approved`);
+  const novaNotHere = noSwap.wallLog.filter(([m, w]) => m >= toMinutes("23:00") && m < toMinutes("23:50") && w.includes("NOW NOVA") && !w.includes("DELAYED"));
+  if (novaNotHere.length) decisionIssues.push(`Wall says NOW NOVA at ${formatTime(novaNotHere[0][0])} while NOVA is not on site`);
+  if (!noSwap.wallLog.some(([, w]) => w.includes("NOVA (DELAYED)"))) decisionIssues.push(`Wall never shows NOVA as delayed`);
+}
+
+// ---- wall priority, supersede, late approval ---------------------------------------------
+{
+  const ev = (id: string) => scenario.events.find((e) => e.id === id)!;
+  let s = initialState();
+  const act = (a: Action) => (s = reduce(s, a));
+  act({ type: "event/fire", event: ev("e4"), nowMs: 0 }); // c3 rain, high
+  act({ type: "card/approve", id: "c3", sent_at: "22:40", sent_min: toMinutes("22:40"), nowMs: 1000 });
+  act({
+    type: "card/add",
+    nowMs: 2000,
+    card: { id: "ops-low", severity: "low", title: "On stage now", what_happened: "", options: [], needs_artist_ok: false, channels: ["wall"], message: ev("e4").card!.message, wall: { ro: "x", en: "ON STAGE", bg: "x", hu: "x", de: "x" } },
+  });
+  act({ type: "card/approve", id: "ops-low", sent_at: "22:42", sent_min: toMinutes("22:42"), nowMs: 3000 });
+  const top = activeWall(s, toMinutes("22:45"))[0]?.card_id;
+  if (top !== "c3") decisionIssues.push(`Priority: a newer low message replaced the rain warning on the wall (wall shows ${top})`);
+  act({ type: "event/fire", event: ev("e5b"), nowMs: 4000 }); // all-clear, supersedes c3
+  act({ type: "card/approve", id: "c3b", sent_at: "22:50", sent_min: toMinutes("22:50"), nowMs: 5000 });
+  if (activeWall(s, toMinutes("22:51")).some((b) => b.card_id === "c3")) decisionIssues.push(`Supersede: rain warning still on the wall after the all-clear`);
+
+  // The exit plan sent at 06:10 doesn't empty the site before it was sent.
+  let late = initialState();
+  late = reduce(late, { type: "event/fire", event: ev("e7"), nowMs: 0 });
+  const before = crowdOnSite(late, toMinutes("06:00"));
+  late = reduce(late, { type: "card/approve", id: "c5", sent_at: "06:10", sent_min: toMinutes("06:10"), nowMs: 1000 });
+  if (crowdOnSite(late, toMinutes("06:00")) !== before) decisionIssues.push(`Late approval: the exit plan sent at 06:10 changed the crowd at 06:00`);
+  if (!(crowdOnSite(late, toMinutes("06:20")) < before)) decisionIssues.push(`Late approval: the exit plan sent at 06:10 had no effect by 06:20`);
+}
 const fmt = (sec: number) => `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} s`;
 const flagged = (r: Run, id: string) => r.lines.find((l) => l.includes(`CARD  ${id} `))?.slice(0, 5);
 
@@ -174,8 +236,15 @@ const summary = [
   `Full length:                 ${fmt(full.realSec)} real time`,
   `Late jet first flagged to ops at ${flagged(full, "c0")}, public card at ${flagged(full, "c2")}`,
   `Cards handled: ${full.s.cards.filter((c) => c.status === "approved").length}/${full.s.cards.length} · broadcasts: ${full.s.broadcasts.length}`,
+  `No-swap night: ${noSwap.s.cards.length} cards, ${noSwap.s.broadcasts.length} broadcasts, events skipped: ${noSwap.s.events.filter((e) => e.skipped).map((e) => e.id).join(", ") || "none"}`,
 ];
-const issues = [...scriptIssues.map((x) => `Script: ${x}`), ...demo.issues.map((x) => `Demo run: ${x}`), ...full.issues.map((x) => `Full run: ${x}`)];
+const issues = [
+  ...scriptIssues.map((x) => `Script: ${x}`),
+  ...demo.issues.map((x) => `Demo run: ${x}`),
+  ...full.issues.map((x) => `Full run: ${x}`),
+  ...noSwap.issues.map((x) => `No-swap run: ${x}`),
+  ...decisionIssues.map((x) => `Decisions: ${x}`),
+];
 
 const collapse = (lines: string[]) => {
   const out: string[] = [];
@@ -208,6 +277,11 @@ writeFileSync(
     "## Demo mode run",
     "```",
     ...collapse(demo.lines),
+    "```",
+    "",
+    "## Ops says no to the swap (demo mode)",
+    "```",
+    ...collapse(noSwap.lines),
     "```",
     "",
     "## Full-length run, minute by minute",

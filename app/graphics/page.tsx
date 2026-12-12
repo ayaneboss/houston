@@ -105,7 +105,7 @@ export default function Graphics() {
             <Eyebrow>Houston · Ready-made announcements</Eyebrow>
             <h1 className="font-display text-lg font-semibold tracking-tight">
               {mode === "screens"
-                ? `Written before anything happens: ${TEMPLATES.length} announcements, 5 languages, any screen size`
+                ? `Written before anything happens: ${TEMPLATES.length} announcements, 5 languages, any screen shape (rendered up to 4K)`
                 : "Official statements for Instagram, in the festival's plain style, ready the moment Houston sees the first sign"}
             </h1>
           </div>

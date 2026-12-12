@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { dispatch } from "@/lib/store";
+import { dispatch, roomHref, useSyncStatus } from "@/lib/store";
 import { wallContent } from "@/lib/live";
 import type { HoustonState } from "@/lib/types";
 import { Badge } from "@/components/ui";
@@ -14,6 +14,7 @@ import { VenueStage, useTheme } from "./VenueStage";
 /** Ops panel: see what the stage screens show now, preview a pending card on them, and send it. */
 export function StageScreens({ s, minutes, time }: { s: HoustonState; minutes: number; time: string }) {
   const theme = useTheme();
+  const { room } = useSyncStatus();
   const t = useT();
   const ui = useUiLang();
   const title = (c: (typeof s.cards)[number]) => cardText(c, ui).title;
@@ -44,7 +45,7 @@ export function StageScreens({ s, minutes, time }: { s: HoustonState; minutes: n
         <div className="flex flex-wrap items-center gap-2">
           <ThemePicker theme={theme} />
           <Link
-            href="/venue"
+            href={roomHref("/venue", room)}
             target="_blank"
             className="glass-inset rounded-full px-3 py-1.5 text-xs font-semibold text-ink-2 transition hover:bg-white/60"
           >
@@ -76,6 +77,8 @@ export function StageScreens({ s, minutes, time }: { s: HoustonState; minutes: n
               <button
                 disabled={blocked}
                 onClick={() => {
+                  // this button sends a card that isn't on screen in full, so say where it goes first
+                  if (!window.confirm(t.confirmScreens(title(next), next.channels.map((ch) => t.channel[ch]).join(", ")))) return;
                   setPreviewId(null);
                   dispatch({ type: "card/approve", id: next.id, sent_at: time, sent_min: Math.floor(minutes), nowMs: Date.now() });
                 }}

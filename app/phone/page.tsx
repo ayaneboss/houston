@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useHouston } from "@/lib/store";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { planFor, type PlanStage } from "@/lib/live";
@@ -92,10 +92,37 @@ const L: Record<Lang, Labels> = {
   },
 };
 
+// The visitor's language: their pick, remembered on the phone; at first, the phone's own language.
+const LANG_KEY = "houston.phone.lang";
+const LANG_EVENT = "houston-phone-lang";
+const isLang = (v: string | null): v is Lang => !!v && (LANGS as readonly string[]).includes(v);
+function readLang(): Lang {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (isLang(saved)) return saved;
+  } catch {}
+  const own = navigator.language.slice(0, 2).toLowerCase();
+  return isLang(own) ? own : "en";
+}
+function subscribeLang(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(LANG_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(LANG_EVENT, cb);
+  };
+}
+function setPhoneLang(l: Lang) {
+  try {
+    localStorage.setItem(LANG_KEY, l);
+  } catch {}
+  window.dispatchEvent(new Event(LANG_EVENT));
+}
+
 export default function Phone() {
   const s = useHouston();
   const now = useNow(500);
-  const [lang, setLang] = useState<Lang>("en");
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => "en" as Lang);
   const minutes = scenarioMinutes(s.clock, now || s.clock.anchorMs);
   const plan = planFor(s, minutes);
   const origin = getScenario(s.scenario).visitor.origin;
@@ -106,30 +133,35 @@ export default function Phone() {
   const ui = ASK_UI[lang];
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      {/* Device: navy bezel, light screen with the brand backdrop */}
-      <div className="w-[380px] max-w-full rounded-phi-6 bg-ink p-2.5 shadow-[0_3rem_8rem_-3rem_rgb(30_28_20/.6)]">
+    <main className="flex flex-1 items-center justify-center sm:p-4">
+      {/* On a real phone the page is the app, full screen. On a laptop it sits in a drawn device
+          (navy bezel) so the room can see it next to the dashboard. */}
+      <div className="w-full sm:w-[380px] sm:max-w-full sm:rounded-phi-6 sm:bg-ink sm:p-2.5 sm:shadow-[0_3rem_8rem_-3rem_rgb(30_28_20/.6)]">
         <div
-          className="relative flex h-[760px] flex-col overflow-hidden rounded-[47px] bg-paper"
+          className="relative flex h-[100dvh] flex-col overflow-hidden bg-paper sm:h-[760px] sm:rounded-[47px]"
           style={{
             background:
               "radial-gradient(22rem 18rem at 0% 0%, rgb(63 136 197 / .30), transparent 70%), radial-gradient(20rem 18rem at 100% 100%, rgb(232 164 79 / .26), transparent 70%), #f8f8f8",
           }}
         >
-          <div className="flex items-center justify-between px-7 pt-4 pb-1 font-mono text-xs font-semibold text-ink">
+          <div className="hidden items-center justify-between px-7 pt-4 pb-1 font-mono text-xs font-semibold text-ink sm:flex">
             <span className="tabular-nums">{formatTime(minutes)}</span>
             <span className="h-6 w-24 rounded-full bg-ink" aria-hidden />
             <span>5G ▮</span>
           </div>
 
-          <div className="flex items-center justify-between px-5 pt-3 pb-4">
+          <div className="flex items-center justify-between px-5 pt-[max(.75rem,env(safe-area-inset-top))] pb-4 sm:pt-3">
             <div>
-              <div className="font-mono text-[10px] tracking-[0.25em] text-ink-3 uppercase">Live from</div>
+              <div className="font-mono text-[10px] tracking-[0.25em] text-ink-3 uppercase">
+                Live from
+                {/* festival time; on a laptop the drawn status bar shows it */}
+                <span className="ml-2 tracking-normal text-ink-2 tabular-nums sm:hidden">{formatTime(minutes)}</span>
+              </div>
               <span className="font-display text-xl font-bold tracking-tight">Beach, Please!</span>
             </div>
             <select
               value={lang}
-              onChange={(e) => setLang(e.target.value as Lang)}
+              onChange={(e) => setPhoneLang(e.target.value as Lang)}
               className="glass-inset rounded-full px-3 py-1.5 font-mono text-sm font-medium text-ink outline-none"
               aria-label="Language"
             >
@@ -173,7 +205,7 @@ export default function Phone() {
             ))}
           </div>
 
-          <div className="space-y-2 px-4 pb-6">
+          <div className="space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6">
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
               {CHIPS[lang].map((c) => (
                 <button
@@ -200,7 +232,7 @@ export default function Phone() {
                 placeholder={ui.placeholder}
                 maxLength={120}
                 aria-label={ui.placeholder}
-                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
+                className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-3 sm:text-sm"
               />
               <button type="submit" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-paper">
                 {ui.ask}

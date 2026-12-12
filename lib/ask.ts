@@ -20,10 +20,11 @@ const norm = (s: string) =>
     .replace(/ß/g, "ss");
 
 // Stems in RO · EN · BG · HU · DE. Keys of 3 letters or fewer, or starting with "=", only match
-// whole words ("home" is inside the Hungarian "homerseklet", "rain" inside "train").
+// whole words ("home" is inside the Hungarian "homerseklet", "rain" inside "train"). Keys
+// starting with "^" match the start of a word ("cover" is inside "discover").
 const KEYS: [Intent, string[]][] = [
   ["help", ["help", "medic", "doctor", "hurt", "injur", "first aid", "emergenc", "ambulan", "ajutor", "ranit", "urgent", "salvar", "помощ", "лекар", "медик", "ранен", "линейка", "segit", "orvos", "mento", "serult", "hilfe", "arzt", "sanitat", "verletz", "notfall", "notarzt"]],
-  ["shelter", ["=rain", "=raining", "=rainy", "shelter", "storm", "cover", "lightning", "thunder", "ploaie", "ploua", "adapost", "furtun", "fulger", "acoperit", "дъжд", "вали", "подслон", "буря", "гръм", "покрит", "eso", "esik", "fedett", "vihar", "villam", "regen", "schutz", "unterstand", "gewitter", "blitz", "uberdacht"]],
+  ["shelter", ["=rain", "=raining", "=rainy", "shelter", "storm", "^cover", "lightning", "thunder", "ploaie", "ploua", "adapost", "furtun", "fulger", "acoperit", "дъжд", "вали", "подслон", "буря", "гръм", "покрит", "eso", "esik", "fedett", "vihar", "villam", "regen", "schutz", "unterstand", "gewitter", "blitz", "uberdacht"]],
   ["exit", ["exit", "leave", "=home", "gate", "bus", "train", "iesire", "plec", "acasa", "poarta", "autobuz", "tren", "изход", "тръгва", "вкъщи", "вход", "автобус", "влак", "kijarat", "kapu", "haza", "busz", "vonat", "ausgang", "heim", "hause", "tor", "zug", "abfahrt"]],
   ["now", ["now", "playing", "on stage", "who", "next", "acum", "canta", "cine", "urmeaz", "сега", "свири", "кой", "следва", "=most", "jatszik", "fellep", "kovetkez", "jetzt", "spielt", "wer", "danach", "gerade"]],
   ["times", ["time", "when", "lineup", "line-up", "schedule", "program", "set", "ora", "cand", "кога", "час", "програма", "mikor", "idopont", "musor", "wann", "uhr", "zeit", "spielplan", "timetable"]],
@@ -36,7 +37,9 @@ export function understand(q: string, artists: string[]): Asked {
   const words = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const has = (k: string) => {
     const whole = k.startsWith("=");
-    const key = norm(whole ? k.slice(1) : k);
+    const start = k.startsWith("^");
+    const key = norm(whole || start ? k.slice(1) : k);
+    if (start) return words.some((w) => w.startsWith(key));
     return whole || key.length <= 3 ? words.includes(key) : n.includes(key);
   };
   for (const [intent, keys] of KEYS.slice(0, 3)) if (keys.some(has)) return { q, intent };

@@ -52,6 +52,18 @@ const num = (v: string | null, d: number) => {
   return Number.isFinite(n) && n > 0 ? Math.round(Math.min(7680, Math.max(64, n))) : d;
 };
 
+/**
+ * Render cost grows with area, and this route is public: a 7680×7680 request tied up a server
+ * for minutes. Anything larger than about 4.2 megapixels (a 3840×1080 LED strip, two 1080×1920
+ * stories) or wider than 3840 is rendered smaller with the same shape; the screen scales it up.
+ */
+const MAX_PX = 3840 * 1100;
+const MAX_SIDE = 3840;
+function fit(w: number, h: number): [number, number] {
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PX / (w * h)));
+  return [Math.max(64, Math.round(w * k)), Math.max(64, Math.round(h * k))];
+}
+
 const isLang = (l: string | null): l is Lang => (LANGS as readonly string[]).includes(l ?? "");
 
 export async function GET(req: Request) {
@@ -61,8 +73,7 @@ export async function GET(req: Request) {
   const t = st ? undefined : templateById(q.get("t") ?? "");
   if (!st && !t) return Response.json({ ok: false, error: "unknown template" }, { status: 404 });
   const defaults = (st ?? t)!.vars;
-  const w = num(q.get("w"), st ? 1080 : 1920);
-  const h = num(q.get("h"), st ? 1920 : 1080);
+  const [w, h] = fit(num(q.get("w"), st ? 1080 : 1920), num(q.get("h"), st ? 1920 : 1080));
   const vars: Record<string, string> = {};
   for (const k of Object.keys(defaults)) vars[k] = (q.get(k) ?? defaults[k]).slice(0, 60);
 

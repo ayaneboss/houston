@@ -7,8 +7,8 @@ import { composeCard, sourceName, sourceText, type Source } from "@/lib/graphics
 import { GROUP_RO, LIB_NAME_RO, VAR_LABEL_RO } from "@/lib/graphics/names-ro";
 import { STATEMENTS, STATEMENT_VAR_LABELS } from "@/lib/graphics/statements";
 import { TEMPLATES, VAR_LABELS } from "@/lib/graphics/templates";
-import { useT, useUiLang } from "@/lib/i18n";
-import { dispatch } from "@/lib/store";
+import { STR, useT, useUiLang } from "@/lib/i18n";
+import { dispatch, useHouston } from "@/lib/store";
 import type { Channel, EventType } from "@/lib/types";
 
 // "What if something happens that isn't in the script?" Ops picks any announcement from the
@@ -29,30 +29,58 @@ const FEED_TYPE: Record<string, EventType> = {
   "Artist news": "schedule",
 };
 const CHANNELS: Channel[] = ["wall", "push", "stories", "bot"];
+/** Library items an all-clear ends on the wall. */
+const WEATHER_ITEMS = new Set(["rain", "lightning", "wind", "heat", "show-paused"]);
+
+/** Opened from a card's alternative: what it replaces, and the library item to start from. */
+export type ComposeContext = {
+  replaces: { id: string; decision: string };
+  heading: string;
+  what: { title: string; option: string };
+  preset?: { kind: Source["kind"]; id: string };
+};
+const OPEN_EVENT = "houston:compose";
+export function openComposer(ctx: ComposeContext) {
+  window.dispatchEvent(new CustomEvent<ComposeContext>(OPEN_EVENT, { detail: ctx }));
+}
 
 export function NewAnnouncementButton({ time }: { time: string }) {
   const [open, setOpen] = useState(false);
+  const [ctx, setCtx] = useState<ComposeContext | null>(null);
   const t = useT();
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setCtx((e as CustomEvent<ComposeContext>).detail);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, []);
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setCtx(null);
+          setOpen(true);
+        }}
         className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition hover:bg-[#241d4d]"
       >
         {t.newAnn}
       </button>
       {/* on <body>: the glass panels' backdrop blur would trap a fixed overlay inside them */}
-      {open && createPortal(<Composer time={time} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<Composer key={ctx?.replaces.id ?? "new"} time={time} ctx={ctx} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
 
-function Composer({ time, onClose }: { time: string; onClose: () => void }) {
+function Composer({ time, ctx, onClose }: { time: string; ctx: ComposeContext | null; onClose: () => void }) {
   const t = useT();
   const ui = useUiLang();
-  const [item, setItem] = useState<Item | null>(null);
-  const [vars, setVars] = useState<Record<string, string>>({});
-  const [shown, setShown] = useState<Record<string, string>>({}); // preview lags typing a little
+  const s = useHouston();
+  const start = ctx?.preset ? (ITEMS.find((i) => i.kind === ctx.preset!.kind && i.id === ctx.preset!.id) ?? null) : null;
+  const [item, setItem] = useState<Item | null>(start);
+  const [vars, setVars] = useState<Record<string, string>>(start ? { ...start.vars } : {});
+  const [shown, setShown] = useState<Record<string, string>>(start ? { ...start.vars } : {}); // preview lags typing a little
   const [channels, setChannels] = useState<Channel[]>(CHANNELS);
 
   useEffect(() => {
@@ -94,22 +122,25 @@ function Composer({ time, onClose }: { time: string; onClose: () => void }) {
     if (!src || !item || !channels.length) return;
     const id = `ops-${Date.now().toString(36)}`;
     const nm = { en: sourceName(src, "en"), ro: sourceName(src, "ro") };
-    const card = composeCard(src, {
-      id,
-      at: time,
-      channels,
-      origin: "ops",
-      what: {
-        en: `Written by ops from the library (“${nm.en}”). Check the text in each language, then approve.`,
-        ro: `Scris de echipă din bibliotecă („${nm.ro}”). Verifică textul în fiecare limbă, apoi aprobă.`,
-      },
-    });
+    const what = ctx
+      ? { en: STR.en.composedWhat(ctx.what.title, ctx.what.option), ro: STR.ro.composedWhat(ctx.what.title, ctx.what.option) }
+      : {
+          en: `Written by ops from the library (“${nm.en}”). Check the text in each language, then approve.`,
+          ro: `Scris de echipă din bibliotecă („${nm.ro}”). Verifică textul în fiecare limbă, apoi aprobă.`,
+        };
+    const card = composeCard(src, { id, at: time, channels, origin: "ops", what });
     if (!card) return;
+    // An all-clear ends the weather warnings still on the wall.
+    if (item.id === "allclear")
+      card.supersedes = s.cards
+        .filter((c) => c.status === "approved" && (c.id === "c3" || WEATHER_ITEMS.has(c.source?.id ?? "")))
+        .map((c) => c.id);
     dispatch({
       type: "card/add",
       card,
       event: { id: `ev-${id}`, t: time, type: FEED_TYPE[item.group] ?? "schedule", title: `Ops drafted: ${card.title}`, ro: `Echipa a pregătit: ${card.ro!.title}` },
       nowMs: Date.now(),
+      replaces: ctx?.replaces,
     });
     onClose();
   };
@@ -123,7 +154,10 @@ function Composer({ time, onClose }: { time: string; onClose: () => void }) {
         className="w-full max-w-4xl rounded-phi-5 border border-white/70 bg-[#f6f6f8]/[.97] p-5 backdrop-blur-xl shadow-[0_3rem_6rem_-2rem_rgb(20_15_45/.5)] sm:p-6"
       >
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-xl font-semibold tracking-tight">{t.newTitle}</h2>
+          <div>
+            <h2 className="font-display text-xl font-semibold tracking-tight">{t.newTitle}</h2>
+            {ctx && <p className="mt-0.5 text-sm text-ink-2">{ctx.heading}</p>}
+          </div>
           <button onClick={onClose} aria-label={t.close} className="rounded-full px-3 py-1 text-lg text-ink-2 hover:bg-ink/[.06]">
             ✕
           </button>

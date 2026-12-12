@@ -38,7 +38,7 @@ type Check = { at: string; hours: ForecastHour[]; raised: number } | { at: strin
 
 export function LiveWatch() {
   const t = useT();
-  const on = usePref(ON, true);
+  const on = usePref(ON, false); // off until ops turns it on: real alerts would mix into the fictional night
   const demo = usePref(DEMO, false);
   const [last, setLast] = useState<Check | null>(null);
 
