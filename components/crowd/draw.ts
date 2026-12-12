@@ -1,20 +1,25 @@
-// Canvas renderer for the site map, the crowd and the heat map.
-import { EDGES, GATES, NODES, POIS, SITE, STAGES, WORLD, ZONES, type GateId } from "@/lib/crowd/site";
-import { COLS, ROWS, NAMES, type World } from "@/lib/crowd/sim";
+// Canvas renderer: the official site map, with the heat map, the crowd, the gates and the medic on top.
+import { GATES, MAP, SITE, WORLD, ZONES, type GateId } from "@/lib/crowd/site";
+import { CELL, COLS, ROWS, NAMES, type World } from "@/lib/crowd/sim";
 
 export type HeatMode = "est" | "actual" | "off";
 export const TRACK_COLORS = ["#3f88c5", "#e8a44f", "#2e9a68", "#8a5cc2", "#d9493a"];
 
 const heatCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+const mapImg = typeof Image !== "undefined" ? new Image() : null;
+if (mapImg) {
+  mapImg.decoding = "async";
+  mapImg.src = MAP.src;
+}
 
 function ramp(v: number): [number, number, number, number] {
   // people per m² → colour (brand blue → orange → red)
   const stops: [number, [number, number, number, number]][] = [
     [0, [63, 136, 197, 0]],
-    [0.35, [63, 136, 197, 0.32]],
-    [1.5, [232, 164, 79, 0.5]],
-    [3.5, [217, 73, 58, 0.66]],
-    [6, [150, 24, 40, 0.8]],
+    [0.35, [63, 136, 197, 0.38]],
+    [1.5, [232, 164, 79, 0.6]],
+    [3.5, [217, 73, 58, 0.74]],
+    [6, [150, 24, 40, 0.86]],
   ];
   if (v <= 0) return stops[0][1];
   for (let i = 1; i < stops.length; i++) {
@@ -40,88 +45,25 @@ export function draw(
   const height = (WORLD.y1 - WORLD.y0) * k;
   ctx.clearRect(0, 0, width, height);
 
-  // land, beach, sea
-  ctx.fillStyle = "#eef0f3";
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = "#f1e5cc";
-  ctx.fillRect(X(886), 0, X(940) - X(886), height);
-  const sea = ctx.createLinearGradient(X(940), 0, width, 0);
-  sea.addColorStop(0, "#9cc3e4");
-  sea.addColorStop(1, "#6fa6d6");
-  ctx.fillStyle = sea;
-  ctx.fillRect(X(940), 0, width - X(940), height);
-  ctx.save();
-  ctx.translate(X(965), Y(300));
-  ctx.rotate(Math.PI / 2);
-  ctx.fillStyle = "rgba(255,255,255,.85)";
-  ctx.font = `600 ${11 * Math.max(0.8, k)}px var(--font-mono), monospace`;
-  ctx.textAlign = "center";
-  ctx.fillText("BLACK SEA", 0, 0);
-  ctx.restore();
-
-  // railway
-  ctx.strokeStyle = "rgba(20,15,45,.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([6, 5]);
-  ctx.beginPath();
-  ctx.moveTo(X(-18), 0);
-  ctx.lineTo(X(-18), height);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // site
-  ctx.fillStyle = "#fbfaf7";
-  ctx.strokeStyle = "rgba(20,15,45,.18)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(X(SITE.x0), Y(SITE.y0), X(SITE.x1) - X(SITE.x0), Y(SITE.y1) - Y(SITE.y0), 18 * k);
-  ctx.fill();
-  ctx.stroke();
-
-  // green areas
-  ctx.fillStyle = "rgba(46,154,104,.10)";
-  for (const [x, y, rx, ry] of [
-    [215, 350, 70, 62],
-    [330, 70, 70, 28],
-    [700, 70, 140, 40],
-  ] as const) {
-    ctx.beginPath();
-    ctx.ellipse(X(x), Y(y), rx * k, ry * k, 0, 0, Math.PI * 2);
-    ctx.fill();
+  // the official map (a plain ground colour until it has loaded)
+  if (mapImg?.complete && mapImg.naturalWidth) {
+    ctx.drawImage(mapImg, X(WORLD.x0), Y(WORLD.y0), width, height);
+  } else {
+    ctx.fillStyle = "#f6efe3";
+    ctx.fillRect(0, 0, width, height);
   }
 
-  // paths
-  ctx.lineCap = "round";
-  for (const [a, b, covered] of EDGES) {
-    ctx.strokeStyle = covered ? "rgba(63,136,197,.28)" : "rgba(20,15,45,.07)";
-    ctx.lineWidth = (covered ? 14 : 10) * k;
-    ctx.beginPath();
-    ctx.moveTo(X(NODES[a][0]), Y(NODES[a][1]));
-    ctx.lineTo(X(NODES[b][0]), Y(NODES[b][1]));
-    ctx.stroke();
-  }
-
-  // zones
-  for (const z of Object.values(ZONES)) {
-    if (z.id === "front") continue;
-    ctx.beginPath();
-    ctx.ellipse(X(z.x), Y(z.y), z.rx * k, z.ry * k, 0, 0, Math.PI * 2);
-    ctx.fillStyle = z.covered ? "rgba(63,136,197,.12)" : "rgba(20,15,45,.025)";
-    ctx.fill();
-    ctx.strokeStyle = z.covered ? "rgba(63,136,197,.45)" : "rgba(20,15,45,.10)";
-    ctx.setLineDash(z.covered ? [] : [4, 4]);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // stages
-  for (const s of STAGES) {
-    ctx.fillStyle = "#140f2d";
-    ctx.beginPath();
-    ctx.roundRect(X(s.x), Y(s.y), s.w * k, s.h * k, 5 * k);
-    ctx.fill();
-  }
+  // in the rain, the covered places show in blue
+  if (w.rain)
+    for (const z of [ZONES.food, ZONES.market, ZONES.dome]) {
+      ctx.beginPath();
+      ctx.ellipse(X(z.x), Y(z.y), z.rx * k, z.ry * k, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(63,136,197,.22)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(31,79,120,.8)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
   // heat map
   if (opts.heat !== "off" && heatCanvas) {
@@ -141,7 +83,7 @@ export function draw(
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(heatCanvas, X(SITE.x0), Y(SITE.y0), COLS * 20 * k, ROWS * 20 * k);
+    ctx.drawImage(heatCanvas, X(SITE.x0), Y(SITE.y0), COLS * CELL * k, ROWS * CELL * k);
     ctx.restore();
   }
 
@@ -175,8 +117,8 @@ export function draw(
       continue;
     }
     const phone = opts.phones && a.phone;
-    ctx.fillStyle = phone ? "rgba(63,136,197,.95)" : "rgba(20,15,45,.30)";
-    const r = phone ? 1.9 : 1.4;
+    ctx.fillStyle = phone ? "rgba(32,104,178,.9)" : "rgba(20,15,45,.16)";
+    const r = phone ? 1.6 : 1.1;
     ctx.fillRect(X(a.x) - r, Y(a.y) - r, r * 2, r * 2);
   }
 
@@ -236,32 +178,10 @@ export function draw(
     ctx.fillStyle = color;
     ctx.fillText(text, X(x), Y(y));
   };
-  ctx.font = `700 10px var(--font-geist-sans), sans-serif`;
-  for (const s of STAGES) {
-    ctx.save();
-    ctx.fillStyle = "#e8a44f";
-    ctx.translate(X(s.x + s.w / 2), Y(s.y + s.h / 2) + 3);
-    if (s.h > s.w) ctx.rotate(-Math.PI / 2);
-    ctx.fillText(s.name, 0, 0);
-    ctx.restore();
-  }
-  label("Berăria · covered", 460, 196);
-  label("Promenade arcades", 615, 218);
-  label("Arena hall · covered", 800, 212);
-  label("Orbit Stage", 190, 132);
-  label("Bars", 735, 432);
-  label("Planet garden", 215, 300);
-  for (const p of POIS) {
-    ctx.fillStyle = p.tone === "alert" ? "#d9493a" : "#3f88c5";
-    ctx.beginPath();
-    ctx.arc(X(p.x), Y(p.y), 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.font = `700 9px var(--font-geist-sans), sans-serif`;
-    ctx.textBaseline = "middle";
-    ctx.fillText(p.label === "💧" ? "W" : p.label, X(p.x), Y(p.y) + 0.5);
-    ctx.textBaseline = "alphabetic";
-  }
+  // in the rain, name the three covered places the storm message sends people to
+  if (w.rain)
+    for (const z of [ZONES.food, ZONES.market, ZONES.dome])
+      label(`${z.name} · covered`, z.x, z.y - z.ry - 4, "#1f4f78", 11, 700);
 
   // gates
   for (const id of Object.keys(GATES) as GateId[]) {
@@ -273,9 +193,9 @@ export function draw(
     let gx = X(g.x);
     let gy = Y(g.y);
     if (id === "N") gy -= 16;
-    if (id === "S") gy += 18;
+    if (id === "S") gy -= 18;
     if (id === "W") gx += wdt / 2 + 10;
-    if (id === "E") gx -= wdt / 2 + 10;
+    if (id === "E") gx += wdt / 2 + 10;
     const busy = q > 15000;
     ctx.fillStyle = busy ? "#d9493a" : "#140f2d";
     ctx.beginPath();
@@ -286,9 +206,6 @@ export function draw(
     ctx.fillText(text, gx, gy + 0.5);
     ctx.textBaseline = "alphabetic";
   }
-  label("Train station →", -2, 500, "#7c7893", 10, 500);
-  label("Bus station · camping", 200, -16, "#7c7893", 10, 500);
-  label("Village", 700, 610, "#7c7893", 10, 500);
 
   // rain
   if (w.rain) {

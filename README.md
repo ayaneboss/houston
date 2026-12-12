@@ -17,13 +17,13 @@ Live: **https://houston-app-kappa.vercel.app** (no sign-in; every visitor gets a
 
 | | With Houston | Without |
 |---|---|---|
-| Site empty after the last set | 1 h 48 min | 2 h 26 min |
-| Longest wait at a gate | 24 min | 119 min |
-| Medics reach an SOS | 1.5 min | 2.5 min |
-| Fullest shelter when the storm hits | 125% of capacity | 243% |
+| Site empty after the last set | 1 h 47 min | 2 h 27 min |
+| Longest wait at a gate | 19 min | 113 min |
+| Medics reach an SOS | 0.9 min | 2 min |
+| Fullest shelter when the storm hits | 150% of capacity | 319% |
 
 Simulated: the same crowd of 150,000 on this site (3,000 agents × 50 people, seed 7), run
-twice. Reproduce with `bun scripts/impact.ts`; a test fails if the table and the model drift.
+twice, on the official Beach, Please! 2026 site map. Reproduce with `bun scripts/impact.ts`; a test fails if the table and the model drift.
 
 **Real today:** live aircraft positions (adsb.lol, public ADS-B), live weather at Costinești
 (Open-Meteo), sync and delivery receipts across devices (Supabase Realtime).

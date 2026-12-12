@@ -6,6 +6,7 @@ import {
   DESTINATIONS,
   EDGES,
   GATES,
+  MEDIC,
   NODES,
   SHELTERS,
   SITE,
@@ -131,7 +132,7 @@ function pointIn(zone: ZoneId, rng: () => number, side?: "sides"): [number, numb
     const x = z.x + Math.cos(a) * r * z.rx;
     const y = z.y + Math.sin(a) * r * z.ry;
     // Main Stage sides: keep out of the front-centre block
-    if (side === "sides" && Math.abs(x - z.x) < 80) continue;
+    if (side === "sides" && Math.abs(x - z.x) < z.rx * 0.55) continue;
     return [x, y];
   }
 }
@@ -417,10 +418,9 @@ function startStorm(w: World) {
 }
 
 function startSos(w: World) {
-  const x = 425;
-  const y = 462;
-  const medicPath: [number, number][] = [NODES[11], NODES[15], [380, 440], [x, y]];
-  w.sos = { x, y, path: medicPath, medic: [...NODES[11]], seg: 0, arrivedAt: null, laneOpen: w.houston };
+  const medicPath = MEDIC.path;
+  const [x, y] = medicPath[medicPath.length - 1];
+  w.sos = { x, y, path: medicPath, medic: [...MEDIC.from], seg: 0, arrivedAt: null, laneOpen: w.houston };
   push(
     w,
     w.houston

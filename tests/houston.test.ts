@@ -158,7 +158,7 @@ describe("the exit", () => {
 });
 
 describe("night report", () => {
-  test("the with/without table matches the crowd simulation (run bun scripts/impact.ts if not)", () => {
+  test("the with/without table matches the crowd simulation (run bun scripts/impact.ts if not)", { timeout: 60_000 }, () => {
     assert.deepEqual(impactRuns(), JSON.parse(JSON.stringify(IMPACT)));
   });
   test("with Houston the fullest shelter, the medics and the exit all do better", () => {

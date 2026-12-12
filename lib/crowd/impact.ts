@@ -2,30 +2,30 @@
 export const IMPACT = {
   "storm": {
     "with": {
-      "fullestShare": 1.25,
-      "beyondCapacity": 6300
+      "fullestShare": 1.5,
+      "beyondCapacity": 10200
     },
     "without": {
-      "fullestShare": 2.43,
-      "beyondCapacity": 46200
+      "fullestShare": 3.19,
+      "beyondCapacity": 51400
     }
   },
   "sos": {
     "with": {
-      "medicMin": 1.5
+      "medicMin": 0.9
     },
     "without": {
-      "medicMin": 2.5
+      "medicMin": 2
     }
   },
   "exit": {
     "with": {
-      "emptyMin": 108,
-      "worstWaitMin": 24
+      "emptyMin": 107,
+      "worstWaitMin": 19
     },
     "without": {
-      "emptyMin": 146,
-      "worstWaitMin": 119
+      "emptyMin": 147,
+      "worstWaitMin": 113
     }
   }
 } as const;
