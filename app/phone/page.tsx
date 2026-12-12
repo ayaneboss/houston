@@ -2,27 +2,114 @@
 
 import { useState } from "react";
 import { useHouston } from "@/lib/store";
+import { formatTime, scenarioMinutes } from "@/lib/reducer";
+import { planFor, type PlanStage } from "@/lib/live";
 import { getScenario } from "@/lib/scenarios";
+import { useNow } from "@/lib/useNow";
 import { LANGS, type Lang } from "@/lib/types";
 
-const PLAN_LABELS: Record<Lang, { title: string; leave: string; park: string; gate: string; exit: string }> = {
-  ro: { title: "Planul tău", leave: "Pleacă din", park: "Parcare", gate: "Poarta", exit: "Plecare din parcare" },
-  en: { title: "Your plan", leave: "Leave", park: "Parking", gate: "Gate", exit: "Your exit wave" },
-  bg: { title: "Твоят план", leave: "Тръгни от", park: "Паркинг", gate: "Вход", exit: "Твоята вълна за изход" },
-  hu: { title: "A terved", leave: "Indulás", park: "Parkoló", gate: "Kapu", exit: "Kijutási hullámod" },
-  de: { title: "Dein Plan", leave: "Abfahrt", park: "Parkplatz", gate: "Tor", exit: "Deine Ausfahrt-Welle" },
+type Labels = {
+  title: string;
+  leave: (origin: string) => string;
+  park: string;
+  gate: string;
+  enroute: string;
+  eta: string;
+  rain: string;
+  headliner: string;
+  next: string;
+  car: string;
+  exitWait: string;
+  exitGo: string;
+  empty: string;
+};
+
+const L: Record<Lang, Labels> = {
+  ro: {
+    title: "Planul tău",
+    leave: (o) => `Pleacă din ${o}`,
+    park: "Parcare",
+    gate: "Poarta",
+    enroute: "Pe drum",
+    eta: "Sosire",
+    rain: "Plouă: adăpostește-te în sala Arena, Berăria sau arcadele Promenadei",
+    headliner: "Headliner",
+    next: "Urmează",
+    car: "Mașina ta",
+    exitWait: "Valul tău de plecare",
+    exitGo: "Zona ta pleacă acum",
+    empty: "Nicio noutate încă. Distracție plăcută!",
+  },
+  en: {
+    title: "Your plan",
+    leave: (o) => `Leave ${o}`,
+    park: "Parking",
+    gate: "Gate",
+    enroute: "On your way",
+    eta: "Arrive",
+    rain: "Rain: shelter in the Arena hall, Berăria or Promenade arcades",
+    headliner: "Headliner",
+    next: "Next",
+    car: "Your car",
+    exitWait: "Your exit wave",
+    exitGo: "Your zone is leaving now",
+    empty: "No updates yet. Enjoy the show.",
+  },
+  bg: {
+    title: "Твоят план",
+    leave: (o) => `Тръгни от ${o}`,
+    park: "Паркинг",
+    gate: "Вход",
+    enroute: "На път",
+    eta: "Пристигане",
+    rain: "Дъжд: подслон в зала Arena, Berăria или арките на Променадата",
+    headliner: "Хедлайнер",
+    next: "Следва",
+    car: "Колата ти",
+    exitWait: "Твоята вълна за изход",
+    exitGo: "Твоята зона тръгва сега",
+    empty: "Все още няма новини. Приятно шоу!",
+  },
+  hu: {
+    title: "A terved",
+    leave: (o) => `Indulás: ${o}`,
+    park: "Parkoló",
+    gate: "Kapu",
+    enroute: "Úton vagy",
+    eta: "Érkezés",
+    rain: "Eső: menj az Arena csarnokba, a Berăriába vagy a sétány árkádjai alá",
+    headliner: "Főfellépő",
+    next: "Következik",
+    car: "Az autód",
+    exitWait: "A kijutási hullámod",
+    exitGo: "A zónád most indul",
+    empty: "Még nincs újdonság. Jó szórakozást!",
+  },
+  de: {
+    title: "Dein Plan",
+    leave: (o) => `Abfahrt ${o}`,
+    park: "Parkplatz",
+    gate: "Tor",
+    enroute: "Unterwegs",
+    eta: "Ankunft",
+    rain: "Regen: Schutz in der Arena-Halle, Berăria oder den Promenaden-Arkaden",
+    headliner: "Headliner",
+    next: "Danach",
+    car: "Dein Auto",
+    exitWait: "Deine Ausfahrt-Welle",
+    exitGo: "Deine Zone fährt jetzt los",
+    empty: "Noch keine Neuigkeiten. Viel Spaß!",
+  },
 };
 
 export default function Phone() {
   const s = useHouston();
+  const now = useNow(500);
   const [lang, setLang] = useState<Lang>("en");
-  const scenario = getScenario(s.scenario);
-  const v = scenario.visitor;
-  const L = PLAN_LABELS[lang];
+  const minutes = scenarioMinutes(s.clock, now || s.clock.anchorMs);
+  const plan = planFor(s, minutes);
+  const origin = getScenario(s.scenario).visitor.origin;
   const pushes = s.broadcasts.filter((b) => b.channels.includes("push"));
-  const arrivalSent = s.cards.some((c) => c.id === "c1" && c.status === "approved");
-  const exitSent = s.cards.some((c) => c.id === "c5" && c.status === "approved");
-  const myWave = scenario.exit_waves.find((w) => w.zone === v.parking);
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
@@ -44,42 +131,8 @@ export default function Phone() {
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
-          {(arrivalSent || exitSent) && (
-            <div className="rounded-2xl border border-orange-500/40 bg-orange-500/10 p-4">
-              <div className="text-xs tracking-wide text-orange-300 uppercase">{L.title}</div>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                {exitSent && myWave ? (
-                  <div className="col-span-3">
-                    <div className="text-xs text-zinc-400">{L.exit}</div>
-                    <div className="font-mono text-2xl">
-                      {myWave.zone} · {myWave.at}
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div>
-                      <div className="text-xs text-zinc-400">
-                        {L.leave} {v.origin}
-                      </div>
-                      <div className="font-mono text-xl">{v.leave_at}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-zinc-400">{L.park}</div>
-                      <div className="font-mono text-xl">{v.parking}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-zinc-400">{L.gate}</div>
-                      <div className="font-mono text-xl">{v.gate}</div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {pushes.length === 0 && (
-            <p className="mt-10 text-center text-sm text-zinc-500">No updates yet. Enjoy the show.</p>
-          )}
+          {plan && <PlanCard plan={plan} t={L[lang]} origin={origin} />}
+          {pushes.length === 0 && <p className="mt-10 text-center text-sm text-zinc-500">{L[lang].empty}</p>}
           {[...pushes].reverse().map((b) => (
             <div key={b.card_id} className="rounded-2xl bg-zinc-800/80 p-4">
               <div className="flex justify-between text-xs text-zinc-400">
@@ -93,5 +146,60 @@ export default function Phone() {
         <div className="border-t border-zinc-800 p-3 text-center text-xs text-zinc-500">Ask Houston · coming next</div>
       </div>
     </main>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-xs text-zinc-400">{label}</div>
+      <div className="font-mono text-xl">{value}</div>
+    </div>
+  );
+}
+
+function PlanCard({ plan, t, origin }: { plan: PlanStage; t: Labels; origin: string }) {
+  return (
+    <div className="rounded-2xl border border-orange-500/40 bg-orange-500/10 p-4" data-stage={plan.stage}>
+      <div className="text-xs tracking-wide text-orange-300 uppercase">{t.title}</div>
+      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+        {plan.stage === "leave" && (
+          <>
+            <Cell label={t.leave(origin)} value={plan.leave_at} />
+            <Cell label={t.park} value={plan.parking} />
+            <Cell label={t.gate} value={plan.gate} />
+          </>
+        )}
+        {plan.stage === "enroute" && (
+          <>
+            <Cell label={t.enroute} value={formatTime(plan.eta)} />
+            <Cell label={t.park} value={plan.parking} />
+            <Cell label={t.gate} value={plan.gate} />
+          </>
+        )}
+        {plan.stage === "rain" && <p className="col-span-3 text-left text-[15px] text-cyan-200">{t.rain}</p>}
+        {plan.stage === "onsite" && (
+          <>
+            {plan.headliner && <Cell label={`${t.headliner} ${plan.headliner.artist}`} value={plan.headliner.time} />}
+            {plan.next && <Cell label={`${t.next} ${plan.next.artist}`} value={plan.next.time} />}
+            <Cell label={t.car} value={plan.parking} />
+          </>
+        )}
+        {plan.stage === "exit_wait" && (
+          <div className="col-span-3">
+            <div className="text-xs text-zinc-400">{t.exitWait}</div>
+            <div className="font-mono text-2xl">
+              {plan.zone} · {plan.at}
+            </div>
+          </div>
+        )}
+        {plan.stage === "exit_go" && (
+          <div className="col-span-3">
+            <div className="text-xs text-zinc-400">{t.exitGo}</div>
+            <div className="font-mono text-2xl text-emerald-300">{plan.zone} →</div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

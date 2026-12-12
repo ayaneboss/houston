@@ -17,8 +17,10 @@ export function useScenarioDriver() {
     if (!s.clock.running) return;
     const id = setInterval(() => {
       const now = Date.now();
-      const step = nextStep(s, scenarioMinutes(s.clock, now));
+      const step = nextStep(s, scenarioMinutes(s.clock, now), now);
       if (step?.kind === "fire") dispatch({ type: "event/fire", event: step.event, nowMs: now });
+      if (step?.kind === "skip")
+        dispatch({ type: "clock/set", clock: { running: true, anchorMinutes: step.to, anchorMs: now } });
       if (step?.kind === "end")
         dispatch({ type: "clock/set", clock: { running: false, anchorMinutes: step.at, anchorMs: now } });
     }, 200);

@@ -16,7 +16,15 @@ export type SituationCard = {
   needs_artist_ok: boolean;
   artist_ok?: boolean;
   security_note?: string;
-  message: Message;
+  /** full text for phones, stories and the bot; absent for ops-only cards */
+  message?: Message;
+  /** short version for the LED wall (a few words) */
+  wall?: Message;
+  /** scenario minutes the wall keeps showing this before returning to Now/Next */
+  wall_ttl_min?: number;
+  /** set-time changes that take effect when the card is approved */
+  lineup_changes?: { artist: string; time: string }[];
+  /** empty = ops-only card: approving it acknowledges, nothing is broadcast */
   channels: Channel[];
   status: "pending" | "approved";
   detected_at?: string;
@@ -35,13 +43,15 @@ export type ScenarioEvent = {
   confirms?: string;
 };
 
+export type LineupSlot = { time: string; artist: string; stage: string; headliner?: boolean; ends?: string };
+
 export type Scenario = {
   id: string;
   title: string;
   fictional: boolean;
   start: string;
   end: string;
-  lineup: { time: string; artist: string; stage: string; headliner?: boolean; ends?: string }[];
+  lineup: LineupSlot[];
   visitor: {
     name: string;
     origin: string;
@@ -49,6 +59,7 @@ export type Scenario = {
     parking: string;
     gate: string;
     leave_at: string;
+    travel_min: number;
     bus_alternative: string;
   };
   exit_waves: { zone: string; label: string; at: string }[];
@@ -57,9 +68,12 @@ export type Scenario = {
 
 export type Broadcast = {
   card_id: string;
-  sent_at: string; // scenario time
+  sent_at: string; // scenario time "HH:MM"
+  sent_min: number; // scenario minutes
   channels: Channel[];
   message: Message;
+  wall?: Message;
+  wall_ttl_min?: number;
 };
 
 export type Clock = {
@@ -77,6 +91,10 @@ export type HoustonState = {
   version: number;
   scenario: string;
   autoPause: boolean;
+  /** demo mode: fast-forward through stretches where nothing happens */
+  skipQuiet: boolean;
+  /** no skipping before this wall-clock ms, so the room can read what just changed */
+  holdUntilMs: number;
   clock: Clock;
   events: Omit<ScenarioEvent, "card">[]; // events that have fired
   cards: SituationCard[];
@@ -87,5 +105,6 @@ export type Action =
   | { type: "reset"; scenario?: string }
   | { type: "clock/set"; clock: Partial<Clock> }
   | { type: "autopause/set"; on: boolean }
+  | { type: "skipquiet/set"; on: boolean }
   | { type: "event/fire"; event: ScenarioEvent; nowMs: number; silent?: boolean }
-  | { type: "card/approve"; id: string; sent_at: string; nowMs: number };
+  | { type: "card/approve"; id: string; sent_at: string; sent_min: number; nowMs: number };

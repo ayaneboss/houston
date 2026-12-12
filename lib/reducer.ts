@@ -1,10 +1,16 @@
 import { DEFAULT_SCENARIO, getScenario, toMinutes } from "./scenarios";
 import type { Action, Clock, HoustonState } from "./types";
 
+/** Real ms the demo lingers after something changes before it may skip ahead. */
+export const HOLD_AFTER_SIGNAL_MS = 3000;
+export const HOLD_AFTER_SEND_MS = 6000;
+
 export const initialState = (scenario = DEFAULT_SCENARIO): HoustonState => ({
   version: 0,
   scenario,
   autoPause: true,
+  skipQuiet: true,
+  holdUntilMs: 0,
   clock: { running: false, speed: 60, anchorMinutes: toMinutes(getScenario(scenario).start), anchorMs: 0 },
   events: [],
   cards: [],
@@ -18,29 +24,27 @@ export function scenarioMinutes(clock: Clock, nowMs = Date.now()): number {
 }
 
 export function formatTime(minutes: number): string {
-  const m = Math.floor(minutes) % 1440;
+  const m = ((Math.floor(minutes) % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
-const pauseAt = (minutes: number, nowMs: number, pausedFor?: string): Partial<Clock> => ({
-  running: false,
-  anchorMinutes: minutes,
-  anchorMs: nowMs,
-  pausedFor,
-});
-
-/** Pure reducer: every transport (tabs, Supabase) applies the same actions. */
+/** Pure reducer: every transport (tabs, Supabase) and the simulator apply the same actions. */
 export function reduce(state: HoustonState, action: Action): HoustonState {
   const next = ((): HoustonState => {
     switch (action.type) {
-      case "reset":
-        return { ...initialState(action.scenario ?? state.scenario), autoPause: state.autoPause };
+      case "reset": {
+        const fresh = initialState(action.scenario ?? state.scenario);
+        return { ...fresh, autoPause: state.autoPause, skipQuiet: state.skipQuiet };
+      }
 
       case "clock/set":
         return { ...state, clock: { ...state.clock, pausedFor: undefined, ...action.clock } };
 
       case "autopause/set":
         return { ...state, autoPause: action.on };
+
+      case "skipquiet/set":
+        return { ...state, skipQuiet: action.on };
 
       case "event/fire": {
         const { event, nowMs } = action;
@@ -55,10 +59,17 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
           cards = [...cards, { ...card, status: "pending", artist_ok: false, detected_at: event.t }];
           // Give the presenter time to talk: stop the clock on a new high-severity card.
           if (state.autoPause && !action.silent && card.severity === "high" && clock.running) {
-            clock = { ...clock, ...pauseAt(toMinutes(event.t, event.day), nowMs, card.id) };
+            clock = {
+              ...clock,
+              running: false,
+              anchorMinutes: toMinutes(event.t, event.day),
+              anchorMs: nowMs,
+              pausedFor: card.id,
+            };
           }
         }
-        return { ...state, events: [...state.events, fired], cards, clock };
+        const holdUntilMs = action.silent ? state.holdUntilMs : Math.max(state.holdUntilMs, nowMs + HOLD_AFTER_SIGNAL_MS);
+        return { ...state, events: [...state.events, fired], cards, clock, holdUntilMs };
       }
 
       case "card/approve": {
@@ -70,14 +81,28 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
           state.clock.pausedFor === card.id
             ? { ...state.clock, running: true, anchorMs: action.nowMs, pausedFor: undefined }
             : state.clock;
+        // Ops-only cards (no channels) are acknowledged; nothing goes to the public.
+        const broadcasts =
+          card.channels.length && card.message
+            ? [
+                ...state.broadcasts,
+                {
+                  card_id: card.id,
+                  sent_at: action.sent_at,
+                  sent_min: action.sent_min,
+                  channels: card.channels,
+                  message: card.message,
+                  wall: card.wall,
+                  wall_ttl_min: card.wall_ttl_min,
+                },
+              ]
+            : state.broadcasts;
         return {
           ...state,
           clock,
+          holdUntilMs: Math.max(state.holdUntilMs, action.nowMs + (broadcasts === state.broadcasts ? HOLD_AFTER_SIGNAL_MS : HOLD_AFTER_SEND_MS)),
           cards: state.cards.map((c) => (c.id === action.id ? { ...c, status: "approved" } : c)),
-          broadcasts: [
-            ...state.broadcasts,
-            { card_id: card.id, sent_at: action.sent_at, channels: card.channels, message: card.message },
-          ],
+          broadcasts,
         };
       }
     }

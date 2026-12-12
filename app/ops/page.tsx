@@ -77,14 +77,24 @@ export default function Ops() {
       <section className="rounded-xl border border-zinc-800 p-4">
         <div className="mb-2 flex justify-between text-xs text-zinc-500">
           <span>{scenario.start}</span>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={s.autoPause}
-              onChange={(e) => dispatch({ type: "autopause/set", on: e.target.checked })}
-            />
-            Pause on high-severity alerts
-          </label>
+          <div className="flex gap-5">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={s.skipQuiet}
+                onChange={(e) => dispatch({ type: "skipquiet/set", on: e.target.checked })}
+              />
+              Demo mode: skip quiet time
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={s.autoPause}
+                onChange={(e) => dispatch({ type: "autopause/set", on: e.target.checked })}
+              />
+              Pause on high-severity alerts
+            </label>
+          </div>
           <span>{scenario.end}</span>
         </div>
         <div className="relative h-2 rounded bg-zinc-800">
@@ -136,7 +146,13 @@ export default function Ops() {
           {cards.length === 0 && <p className="text-sm text-zinc-500">Nothing needs a decision.</p>}
           <div className="space-y-4">
             {cards.map((c) => (
-              <Card key={c.id} card={c} time={time} sentAt={s.broadcasts.find((b) => b.card_id === c.id)?.sent_at} />
+              <Card
+                key={c.id}
+                card={c}
+                time={time}
+                minute={Math.floor(minutes)}
+                sentAt={s.broadcasts.find((b) => b.card_id === c.id)?.sent_at}
+              />
             ))}
           </div>
         </div>
@@ -154,9 +170,10 @@ export default function Ops() {
   );
 }
 
-function Card({ card: c, time, sentAt }: { card: SituationCard; time: string; sentAt?: string }) {
+function Card({ card: c, time, minute, sentAt }: { card: SituationCard; time: string; minute: number; sentAt?: string }) {
   const [lang, setLang] = useState<Lang>("en");
   const blocked = c.needs_artist_ok && !c.artist_ok;
+  const internal = c.channels.length === 0 || !c.message;
   const sev =
     c.status === "approved"
       ? "bg-emerald-900 text-emerald-300"
@@ -173,8 +190,11 @@ function Card({ card: c, time, sentAt }: { card: SituationCard; time: string; se
           <span className="font-mono text-xs text-zinc-500">detected {c.detected_at}</span>
           <h3 className="font-medium">{c.title}</h3>
         </div>
-        <span className={`shrink-0 rounded px-2 py-0.5 text-xs uppercase ${sev}`}>
-          {c.status === "approved" ? "sent" : c.severity}
+        <span className="flex shrink-0 gap-1">
+          {internal && <span className="rounded bg-sky-950 px-2 py-0.5 text-xs text-sky-300 uppercase">ops only</span>}
+          <span className={`rounded px-2 py-0.5 text-xs uppercase ${sev}`}>
+            {c.status === "approved" ? (internal ? "done" : "sent") : c.severity}
+          </span>
         </span>
       </div>
       <p className="mt-2 text-sm text-zinc-400">{c.what_happened}</p>
@@ -191,21 +211,28 @@ function Card({ card: c, time, sentAt }: { card: SituationCard; time: string; se
             ))}
           </ul>
           {c.security_note && <p className="mt-3 text-sm text-cyan-300">{c.security_note}</p>}
-          <div className="mt-3 rounded bg-black/40 p-3">
-            <div className="mb-2 flex gap-1">
-              {LANGS.map((l) => (
-                <button
-                  key={l}
-                  onClick={() => setLang(l)}
-                  className={`rounded px-1.5 py-0.5 font-mono text-[11px] uppercase ${lang === l ? "bg-zinc-200 text-black" : "bg-zinc-800"}`}
-                >
-                  {l}
-                </button>
-              ))}
-              <span className="ml-auto text-xs text-zinc-500">→ {c.channels.join(" · ")}</span>
+          {c.message && (
+            <div className="mt-3 rounded bg-black/40 p-3">
+              <div className="mb-2 flex gap-1">
+                {LANGS.map((l) => (
+                  <button
+                    key={l}
+                    onClick={() => setLang(l)}
+                    className={`rounded px-1.5 py-0.5 font-mono text-[11px] uppercase ${lang === l ? "bg-zinc-200 text-black" : "bg-zinc-800"}`}
+                  >
+                    {l}
+                  </button>
+                ))}
+                <span className="ml-auto text-xs text-zinc-500">→ {c.channels.join(" · ")}</span>
+              </div>
+              <p className="text-sm">{c.message[lang]}</p>
+              {c.wall && (
+                <p className="mt-2 border-t border-zinc-800 pt-2 text-xs text-zinc-400">
+                  <span className="font-mono text-orange-400">WALL</span> {c.wall[lang]}
+                </p>
+              )}
             </div>
-            <p className="text-sm">{c.message[lang]}</p>
-          </div>
+          )}
           {c.needs_artist_ok && (
             <p className={`mt-2 text-xs ${c.artist_ok ? "text-emerald-400" : "text-amber-400"}`}>
               {c.artist_ok ? "✓ Artist team OK received" : "Waiting for the artist team's OK…"}
@@ -213,10 +240,14 @@ function Card({ card: c, time, sentAt }: { card: SituationCard; time: string; se
           )}
           <button
             disabled={blocked}
-            onClick={() => dispatch({ type: "card/approve", id: c.id, sent_at: time, nowMs: Date.now() })}
-            className="mt-3 rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
+            onClick={() =>
+              dispatch({ type: "card/approve", id: c.id, sent_at: time, sent_min: minute, nowMs: Date.now() })
+            }
+            className={`mt-3 rounded-md px-4 py-2 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 ${
+              internal ? "bg-sky-400" : "bg-orange-500"
+            }`}
           >
-            Approve &amp; send everywhere
+            {internal ? "Acknowledge · on it" : "Approve & send everywhere"}
           </button>
         </>
       )}
@@ -225,6 +256,7 @@ function Card({ card: c, time, sentAt }: { card: SituationCard; time: string; se
           Sent {sentAt} to {c.channels.join(", ")} in 5 languages
         </p>
       )}
+      {c.status === "approved" && internal && <p className="mt-2 text-xs text-sky-300">Acknowledged by ops</p>}
     </article>
   );
 }

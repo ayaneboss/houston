@@ -19,7 +19,7 @@ import type { Action, HoustonState } from "./types";
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const TABLE = "houston_state";
-const KEY = "houston:state:v2";
+const KEY = "houston:state:v3";
 
 export type Transport = "supabase" | "tabs";
 export type SyncStatus = { transport: Transport; connected: boolean; room: string };
@@ -34,10 +34,16 @@ const SERVER_STATUS: SyncStatus = { ...status };
 
 const notify = () => listeners.forEach((l) => l());
 
+/** Fill fields missing from state saved by an older build, so screens never see undefined. */
+function normalize(raw: Partial<HoustonState>): HoustonState {
+  const base = initialState(raw.scenario);
+  return { ...base, ...raw, clock: { ...base.clock, ...raw.clock } } as HoustonState;
+}
+
 function accept(incoming: HoustonState | null | undefined) {
   if (!incoming || typeof incoming.version !== "number") return;
   if (state && incoming.version < state.version) return;
-  state = incoming;
+  state = normalize(incoming);
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {}
@@ -53,7 +59,7 @@ function init() {
   if (state || typeof window === "undefined") return;
   try {
     const raw = localStorage.getItem(KEY);
-    state = raw ? (JSON.parse(raw) as HoustonState) : initialState();
+    state = raw ? normalize(JSON.parse(raw)) : initialState();
   } catch {
     state = initialState();
   }
