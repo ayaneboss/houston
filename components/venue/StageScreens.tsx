@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { dispatch, roomHref, useSyncStatus } from "@/lib/store";
+import { roomHref, useSyncStatus } from "@/lib/store";
+import { sendCard } from "@/components/ops/DecisionCard";
 import { wallContent } from "@/lib/live";
 import type { HoustonState } from "@/lib/types";
 import { Badge } from "@/components/ui";
@@ -80,7 +81,7 @@ export function StageScreens({ s, minutes, time }: { s: HoustonState; minutes: n
                   // this button sends a card that isn't on screen in full, so say where it goes first
                   if (!window.confirm(t.confirmScreens(title(next), next.channels.map((ch) => t.channel[ch]).join(", ")))) return;
                   setPreviewId(null);
-                  dispatch({ type: "card/approve", id: next.id, sent_at: time, sent_min: Math.floor(minutes), nowMs: Date.now() });
+                  sendCard(next, time, Math.floor(minutes), t);
                 }}
                 className="rounded-full bg-flare px-5 py-2 text-sm font-semibold text-ink transition hover:bg-[#eeb162] disabled:cursor-not-allowed disabled:bg-ink/10 disabled:text-ink-3"
               >

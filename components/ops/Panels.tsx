@@ -4,6 +4,7 @@ import {
   FESTIVAL,
   FORECAST,
   crowdOnSite,
+  gateQueueMin,
   dn39Minutes,
   rainAtSite,
   stages,
@@ -37,6 +38,8 @@ function Tile({ label, children, foot, tone }: { label: string; children: React.
 
 export function KeyNumbers({ s, minutes }: { s: HoustonState; minutes: number }) {
   const crowd = crowdOnSite(s, minutes);
+  const queue = gateQueueMin(s, minutes);
+  const exiting = minutes > toMinutes("05:30");
   const dn39 = dn39Minutes(s, minutes);
   const told = informedMs(s.broadcasts.at(-1));
   const w = weatherNow(minutes);
@@ -46,7 +49,11 @@ export function KeyNumbers({ s, minutes }: { s: HoustonState; minutes: number })
   const n = (x: number) => x.toLocaleString(t.locale);
   return (
     <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      <Tile label={t.onSite} foot={t.ofTickets(n(FESTIVAL.tickets))}>
+      <Tile
+        label={t.onSite}
+        tone={exiting ? (queue >= 30 ? "bad" : queue >= 10 ? "warn" : undefined) : undefined}
+        foot={exiting ? t.gateQueue(queue) : t.ofTickets(n(FESTIVAL.tickets))}
+      >
         <span className="font-display text-3xl font-semibold tabular-nums">{n(Math.round(crowd * 1000))}</span>
       </Tile>
       <Tile label={t.dn39} tone={dn39 >= 65 ? "bad" : dn39 >= 48 ? "warn" : undefined} foot={t.normal35}>
@@ -230,9 +237,10 @@ export function SentLog({ s }: { s: HoustonState }) {
             <div className="mb-0.5 flex items-center gap-2 font-mono text-xs text-ink-3">
               <span>{b.sent_at}</span>
               <span>→ {b.channels.map((c) => t.channel[c]).join(" · ")}</span>
-              <span className="ml-auto">{t.langs5}</span>
+              {b.sent_by && <span>{t.byWho(b.sent_by)}</span>}
+              <span className="ml-auto">{b.withdrawn_ms ? <span className="font-semibold text-[#a82e22] uppercase">{t.withdrawn}</span> : t.langs5}</span>
             </div>
-            <p className="text-ink">{b.message[lang]}</p>
+            <p className={b.withdrawn_ms ? "text-ink-3 line-through" : "text-ink"}>{b.message[lang]}</p>
             {informedMs(b) != null && <p className="mt-1 font-mono text-[11px] text-[#1f6e4a]">{t.toldIn(fmtDur(informedMs(b)!))}</p>}
           </li>
         ))}

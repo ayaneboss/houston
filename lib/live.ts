@@ -42,12 +42,13 @@ const RANK = { high: 3, medium: 2, low: 1 } as const;
 
 /** Wall messages still on screen at this minute, most important first (then newest first). */
 export function activeWall(s: HoustonState, minutes: number): Broadcast[] {
-  const ended = new Set(s.broadcasts.flatMap((b) => b.supersedes ?? []));
+  const ended = new Set(s.broadcasts.filter((b) => !b.withdrawn_ms).flatMap((b) => b.supersedes ?? []));
   return s.broadcasts
     .map((b, i) => ({ b, i }))
     .filter(
       ({ b }) =>
         b.channels.includes("wall") &&
+        !b.withdrawn_ms &&
         !ended.has(b.card_id) &&
         minutes - b.sent_min < (b.wall_ttl_min ?? DEFAULT_WALL_TTL_MIN),
     )
@@ -92,7 +93,7 @@ export function planFor(s: HoustonState, minutes: number): PlanStage | null {
   const arrive = leave + v.travel_min;
   if (minutes < leave) return { stage: "leave", leave_at: v.leave_at, gate: v.gate, eta: arrive };
   if (minutes < arrive) return { stage: "enroute", gate: v.gate, eta: arrive };
-  const rain = s.broadcasts.find((b) => b.card_id === "c3");
+  const rain = s.broadcasts.find((b) => b.card_id === "c3" && !b.withdrawn_ms);
   if (rain && !approved(s, "c3b") && minutes - rain.sent_min < 60) return { stage: "rain" };
   const headliner = effectiveLineup(s).find((l) => l.headliner) ?? null;
   const { next } = nowNext(s, minutes);

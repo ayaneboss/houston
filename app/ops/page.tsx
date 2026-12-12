@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { roomHref, useHouston, useSyncStatus } from "@/lib/store";
+import { roomHref, setOperator, useHouston, useOperator, useSyncStatus } from "@/lib/store";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { useScenarioDriver } from "@/lib/player";
 import { getScenario } from "@/lib/scenarios";
@@ -44,6 +44,7 @@ export default function Ops() {
   const live = sync.transport !== "supabase" || sync.connected;
   const t = useT();
   const lang = useUiLang();
+  const operator = useOperator();
 
   // /ops?lang=ro opens the dashboard in Romanian (and remembers it on this device)
   useEffect(() => {
@@ -67,6 +68,16 @@ export default function Ops() {
               <span title={t.roomHint}>
                 {t.room} <span className="font-mono font-semibold text-ink-2">{sync.room}</span>
               </span>
+              <span aria-hidden>·</span>
+              <button
+                onClick={() => {
+                  const name = window.prompt(t.renameOperator, operator);
+                  if (name) setOperator(name);
+                }}
+                className="hover:text-ink"
+              >
+                {t.operator} <span className="font-semibold text-ink-2">{operator}</span> ✎
+              </button>
               <span aria-hidden>·</span>
               <span>{t.screens}:</span>
               {(
@@ -158,8 +169,13 @@ export default function Ops() {
 
       <footer className="flex flex-wrap justify-between gap-2 px-2 font-mono text-xs text-ink-3">
         <span className="inline-flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${live ? "bg-ok" : "pulse bg-flare"}`} />
+          <span className={`h-2 w-2 rounded-full ${live && !sync.error ? "bg-ok" : "pulse bg-flare"}`} />
           {sync.transport === "supabase" ? t.syncLive(sync.connected) : t.syncLocal}
+          {sync.error ? (
+            <span className="font-semibold text-[#8a5512]">· {t.saveError(sync.error)}</span>
+          ) : sync.pending > 0 ? (
+            <span>· {t.saving(sync.pending)}</span>
+          ) : null}
         </span>
         <span>{t.sources}</span>
       </footer>

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "simulate": "bun scripts/simulate-day.ts"
+    "simulate": "bun scripts/simulate-day.ts",
+    "test": "bun test tests"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

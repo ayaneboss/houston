@@ -5,6 +5,8 @@
 - Full length:                 18 min 15 s real time
 - Late jet first flagged to ops at 19:15, public card at 20:15
 - Cards handled: 7/7 · broadcasts: 6
+- Close-all night: 5 cards, 0 broadcasts, events skipped: e5b, e6
+- Slow operator (90 s a card): 11 min 7 s from Start to the exit message
 - No-swap night: 6 cards, 4 broadcasts, events skipped: e6
 
 ## Issues found automatically

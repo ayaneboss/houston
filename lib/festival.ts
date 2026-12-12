@@ -4,6 +4,7 @@
 import { SITE, distanceKm } from "./geo/project";
 import { effectiveLineup } from "./live";
 import { toMinutes } from "./scenarios";
+import { EXIT_STEP_MIN, GATE_QUEUE_MIN, ON_SITE } from "./crowd/exit-curves";
 import type { HoustonState } from "./types";
 
 export const FESTIVAL = {
@@ -32,8 +33,21 @@ const sentAt = (s: HoustonState, id: string) => s.broadcasts.find((b) => b.card_
 /** Scenario minute a card's message went out, if it was approved. Effects start then, not before. */
 const approvedAt = (s: HoustonState, id: string) =>
   s.cards.some((c) => c.id === id && c.status === "approved") ? (sentAt(s, id) ?? 0) : undefined;
-/** People leave 1,400 a minute with the gate-by-gate plan (118k → 34k in an hour). */
-const PLAN_DRAIN_K_PER_MIN = (118 - 34) / 60;
+
+// ── The exit, from the crowd simulation ─────────────────────────────────────────
+// After the last set (05:30) the dashboard follows the venue's crowd simulation (lib/crowd), run
+// with and without the gate-by-gate plan: one site model, not two. With the plan people wait at
+// the bars and the Promenade instead of at the gates, so more of them are still on site for the
+// first hour, and nobody queues for long.
+const LAST_SET = () => T("05:30");
+const ON_SITE_AT_LAST_SET_K = 118;
+/** A value from a 5-minute table, `x` minutes after the last set. */
+const table = (row: number[], x: number) => {
+  const i = Math.max(0, x) / EXIT_STEP_MIN;
+  const lo = Math.min(row.length - 1, Math.floor(i));
+  const hi = Math.min(row.length - 1, lo + 1);
+  return row[lo] + (row[hi] - row[lo]) * (i - lo);
+};
 
 // ── Timetable ────────────────────────────────────────────────────────────────
 
@@ -110,13 +124,24 @@ export function crowdOnSite(s: HoustonState, m: number) {
     ],
     m,
   );
-  if (m <= T("05:30")) return base;
-  const without = (x: number) => curve([[T("05:30"), 118], [T("06:30"), 81]], x);
-  // The plan only speeds the exit up from the moment it was sent: approving late helps less.
+  if (m <= LAST_SET()) return base;
+  const without = (x: number) => ON_SITE_AT_LAST_SET_K * table(ON_SITE.none, x - LAST_SET());
+  // The plan works from the moment it was sent: whoever is still on site then leaves by it.
   const at = approvedAt(s, "c5");
   if (at === undefined || m <= at) return without(m);
-  const from = Math.max(at, T("05:30"));
-  return Math.max(34, without(from) - PLAN_DRAIN_K_PER_MIN * (m - from));
+  const from = Math.max(at, LAST_SET());
+  return without(from) * table(ON_SITE.plan, m - from);
+}
+
+/** Longest wait at any exit gate, in minutes (0 before the last set). */
+export function gateQueueMin(s: HoustonState, m: number) {
+  if (m <= LAST_SET()) return 0;
+  const without = (x: number) => table(GATE_QUEUE_MIN.none, x - LAST_SET());
+  const at = approvedAt(s, "c5");
+  if (at === undefined || m <= at) return Math.round(without(m));
+  const from = Math.max(at, LAST_SET());
+  // a queue that already formed drains a minute a minute; the plan stops it growing
+  return Math.round(Math.max(table(GATE_QUEUE_MIN.plan, m - LAST_SET()), without(from) - (m - from)));
 }
 
 /** DN39 Eforie → site travel time in minutes (normal: 35). */

@@ -11,7 +11,8 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { formatTime, initialState, reduce, scenarioMinutes } from "../lib/reducer";
 import { nextStep } from "../lib/player-core";
 import { activeWall, planFor, wallContent, type PlanStage, type WallContent } from "../lib/live";
-import { crowdOnSite } from "../lib/festival";
+import { crowdOnSite, gateQueueMin } from "../lib/festival";
+import { LEGS } from "../lib/arrivals";
 import { getScenario, toMinutes } from "../lib/scenarios";
 import { LANGS, type Action, type HoustonState } from "../lib/types";
 
@@ -50,10 +51,14 @@ function describePlan(p: PlanStage | null): string {
 
 type Run = { lines: string[]; realSec: number; exitSentMs: number; s: HoustonState; issues: string[]; wallLog: [number, string][] };
 
-/** What the scripted operator does with a card: approve it, or close it with one of its options. */
+/**
+ * What the scripted operator does: approve each card, or close named ones with one of their
+ * options ("*" closes every card), and how many real seconds they take to read a card.
+ */
 type Policy = Record<string, { hold: string }>;
+type Operator = { policy?: Policy; readSec?: number };
 
-function run(skipQuiet: boolean, policy: Policy = {}): Run {
+function run(skipQuiet: boolean, { policy = {}, readSec = OPERATOR_READ_SEC }: Operator = {}): Run {
   let realMs = 0;
   let s = initialState();
   const act = (a: Action) => (s = reduce(s, a));
@@ -104,11 +109,11 @@ function run(skipQuiet: boolean, policy: Policy = {}): Run {
         actionableMin.set(c.id, Math.floor(scenarioMinutes(s.clock, realMs)));
       }
       const paused = !s.clock.running && s.clock.pausedFor === c.id;
-      const wait = (paused ? PRESENTER_TALK_SEC : OPERATOR_READ_SEC) * 1000;
+      const wait = Math.max(paused ? PRESENTER_TALK_SEC : 0, readSec) * 1000;
       if (realMs - actionableSince.get(c.id)! >= wait) {
         minute = scenarioMinutes(s.clock, realMs);
         const delay = Math.floor(minute) - toMinutes(c.detected_at!);
-        const hold = policy[c.id]?.hold;
+        const hold = (policy[c.id] ?? policy["*"])?.hold;
         if (hold) {
           act({ type: "card/dismiss", id: c.id, decision: hold, nowMs: realMs });
           lines.push(`${t()}  CLOSE   ${c.id} · "${hold}", nothing sent`);
@@ -188,7 +193,28 @@ const scriptIssues: string[] = [];
 
 const demo = run(true);
 const full = run(false);
-const noSwap = run(true, { c2: { hold: "Wait and see" } });
+const noSwap = run(true, { policy: { c2: { hold: "Wait and see" } } });
+const closeAll = run(true, { policy: { "*": { hold: "closed by ops" } } });
+const slow = run(true, { readSec: 90 }); // an operator who takes a minute and a half per card
+
+// ---- invariants every night must keep, whatever ops decides ----------------------------
+const invariantIssues: string[] = [];
+for (const [name, r] of [["demo", demo], ["full", full], ["no-swap", noSwap], ["close-all", closeAll], ["slow", slow]] as const) {
+  // the wall never says an artist is on stage while they are not on site
+  for (const [m, w] of r.wallLog) {
+    const on = w.match(/^NOW (.+?) ·/)?.[1];
+    if (!on || on === "—" || on.endsWith("(DELAYED)")) continue;
+    const leg = LEGS.find((l) => l.artist === on);
+    if (leg && m < toMinutes(leg.onSite)) invariantIssues.push(`${name}: wall says NOW ${on} at ${formatTime(m)}, on site ${leg.onSite}`);
+  }
+  // every card is decided by the end of the night
+  if (r.s.cards.some((c) => c.status === "pending")) invariantIssues.push(`${name}: a card is still open at the end`);
+  // nothing was sent that ops closed
+  for (const b of r.s.broadcasts) if (r.s.cards.find((c) => c.id === b.card_id)?.status === "dismissed") invariantIssues.push(`${name}: ${b.card_id} sent although closed`);
+}
+if (closeAll.s.broadcasts.length) invariantIssues.push(`close-all: ${closeAll.s.broadcasts.length} messages went out`);
+if (gateQueueMin(closeAll.s, toMinutes("06:00")) <= gateQueueMin(demo.s, toMinutes("06:00")))
+  invariantIssues.push(`close-all: the gates queue no longer without the exit plan`);
 
 // ---- the night where ops says no to the swap --------------------------------------------
 const decisionIssues: string[] = [];
@@ -218,13 +244,16 @@ const decisionIssues: string[] = [];
   act({ type: "card/approve", id: "c3b", sent_at: "22:50", sent_min: toMinutes("22:50"), nowMs: 5000 });
   if (activeWall(s, toMinutes("22:51")).some((b) => b.card_id === "c3")) decisionIssues.push(`Supersede: rain warning still on the wall after the all-clear`);
 
-  // The exit plan sent at 06:10 doesn't empty the site before it was sent.
+  // The exit plan sent at 05:40 changes nothing before it was sent, and shortens the queues after.
   let late = initialState();
   late = reduce(late, { type: "event/fire", event: ev("e7"), nowMs: 0 });
-  const before = crowdOnSite(late, toMinutes("06:00"));
-  late = reduce(late, { type: "card/approve", id: "c5", sent_at: "06:10", sent_min: toMinutes("06:10"), nowMs: 1000 });
-  if (crowdOnSite(late, toMinutes("06:00")) !== before) decisionIssues.push(`Late approval: the exit plan sent at 06:10 changed the crowd at 06:00`);
-  if (!(crowdOnSite(late, toMinutes("06:20")) < before)) decisionIssues.push(`Late approval: the exit plan sent at 06:10 had no effect by 06:20`);
+  const none = late;
+  late = reduce(late, { type: "card/approve", id: "c5", sent_at: "05:40", sent_min: toMinutes("05:40"), nowMs: 1000 });
+  const at = (x: string) => toMinutes(x);
+  if (crowdOnSite(late, at("05:35")) !== crowdOnSite(none, at("05:35")) || gateQueueMin(late, at("05:35")) !== gateQueueMin(none, at("05:35")))
+    decisionIssues.push(`Late approval: the exit plan sent at 05:40 changed the site at 05:35`);
+  if (!(gateQueueMin(late, at("06:00")) < gateQueueMin(none, at("06:00"))))
+    decisionIssues.push(`Late approval: the exit plan sent at 05:40 did not shorten the gate queues by 06:00`);
 }
 const fmt = (sec: number) => `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} s`;
 const flagged = (r: Run, id: string) => r.lines.find((l) => l.includes(`CARD  ${id} `))?.slice(0, 5);
@@ -236,6 +265,8 @@ const summary = [
   `Full length:                 ${fmt(full.realSec)} real time`,
   `Late jet first flagged to ops at ${flagged(full, "c0")}, public card at ${flagged(full, "c2")}`,
   `Cards handled: ${full.s.cards.filter((c) => c.status === "approved").length}/${full.s.cards.length} · broadcasts: ${full.s.broadcasts.length}`,
+  `Close-all night: ${closeAll.s.cards.length} cards, ${closeAll.s.broadcasts.length} broadcasts, events skipped: ${closeAll.s.events.filter((e) => e.skipped).map((e) => e.id).join(", ") || "none"}`,
+  `Slow operator (90 s a card): ${fmt(exitSentSec(slow))} from Start to the exit message`,
   `No-swap night: ${noSwap.s.cards.length} cards, ${noSwap.s.broadcasts.length} broadcasts, events skipped: ${noSwap.s.events.filter((e) => e.skipped).map((e) => e.id).join(", ") || "none"}`,
 ];
 const issues = [
@@ -243,6 +274,9 @@ const issues = [
   ...demo.issues.map((x) => `Demo run: ${x}`),
   ...full.issues.map((x) => `Full run: ${x}`),
   ...noSwap.issues.map((x) => `No-swap run: ${x}`),
+  ...closeAll.issues.map((x) => `Close-all run: ${x}`),
+  ...slow.issues.map((x) => `Slow-operator run: ${x}`),
+  ...invariantIssues.map((x) => `Invariant: ${x}`),
   ...decisionIssues.map((x) => `Decisions: ${x}`),
 ];
 

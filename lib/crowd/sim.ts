@@ -14,6 +14,7 @@ import {
   type GateId,
   type ZoneId,
 } from "./site";
+import { DEFAULT_SCENARIO, getScenario, toMinutes } from "../scenarios";
 
 export const PEOPLE_PER_AGENT = 50;
 export const AGENT_COUNT = 3000;
@@ -420,6 +421,18 @@ function startSos(w: World) {
   }
 }
 
+/** The published exit waves: minutes after the last set (05:30) each gate opens for leaving. */
+function exitOpens(): Record<GateId, number> {
+  const waves = getScenario(DEFAULT_SCENARIO).exit_waves;
+  const opens = { N: 0, W: 0, S: 0, E: 0 } as Record<GateId, number>;
+  for (const g of Object.keys(GATES) as GateId[]) {
+    const wave = waves.find((x) => x.zone === GATES[g].short);
+    opens[g] = wave ? Math.max(0, toMinutes(wave.at) - SCENES.exit.clock) : 0;
+  }
+  return opens;
+}
+const exitWaves = () => getScenario(DEFAULT_SCENARIO).exit_waves.map((x) => `${x.zone} ${x.at}`).join(" · ");
+
 function startExit(w: World) {
   // reset positions to a late-night spread around the stages
   for (const a of w.agents) {
@@ -435,49 +448,57 @@ function startExit(w: World) {
   w.worstWait = { N: 0, W: 0, S: 0, E: 0 };
 
   const gateIds = Object.keys(GATES) as GateId[];
-  // Houston: each destination group leaves in its own wave, and each person gets the gate
-  // with the lowest walk + expected queue + outside time.
-  // waves sized to what the 4 gates can let out (~2,000 people/min): wait at the bars, not at the gate
-  const waveOf: Record<string, number> = { camp: 0, beach: 4, train: 8, village: 18, bus: 30, p1: 42, p3: 54 };
-  const assigned: Record<GateId, number> = { N: 0, W: 0, S: 0, E: 0 };
+  // Houston follows the plan the wall, the phones and Ask Houston publish: gate by gate
+  // (D 05:30 · C 05:45 · B 06:00 · A 06:15). A gate lets people out from its wave on. Each person
+  // gets the gate for where they are going that lets them out soonest, and a time to leave the
+  // bar so they reach it when it can take them: wait at the bars, not at the gate.
+  const opens = exitOpens();
+  const freeAt: Record<GateId, number> = { ...opens }; // minute the gate can take its next person
+  const take = (g: GateId, from: number) => {
+    const slot = Math.max(freeAt[g], from);
+    freeAt[g] = slot + 1 / GATES[g].capacity;
+    return slot;
+  };
   // people who ignore advice go first in the count: Houston plans around them
   const order = [...w.agents].sort((p, q) => Number(aware(w, p)) - Number(aware(w, q)) || p.id - q.id);
   for (const a of order) {
     const d = DESTINATIONS[a.dest];
     if (aware(w, a)) {
-      a.leaveAt = (waveOf[d.id] + w.rng() * 14) * 60;
       let best: GateId = "S";
       let bc = Infinity;
+      let bestSlot = 0;
+      let bestWalk = 0;
       for (const g of gateIds) {
         const out = d.gates[g];
         if (out === undefined) continue;
         const walk = dist(a.x, a.y, GATES[g].x, GATES[g].y) / 70;
-        // the gate has been letting people out since the first wave: expected wait when this person arrives
-        const wait = Math.max(0, assigned[g] / GATES[g].capacity - (a.leaveAt / 60 + walk));
-        const c = walk + out + wait;
-        if (c < bc) {
-          bc = c;
+        const slot = Math.max(freeAt[g], walk);
+        if (slot + out < bc) {
+          bc = slot + out;
           best = g;
+          bestSlot = slot;
+          bestWalk = walk;
         }
       }
-      assigned[best]++;
+      take(best, bestSlot);
       a.gate = best;
+      a.leaveAt = Math.max(opens[best], bestSlot - bestWalk + w.rng() * 0.5) * 60;
       if (a.phone) {
-        const hh = 5 * 60 + 30 + Math.round(a.leaveAt / 60);
-        a.note = `Your exit: Gate ${GATES[best].short}, leave at ${String(Math.floor(hh / 60)).padStart(2, "0")}:${String(hh % 60).padStart(2, "0")}. ${d.name}.`;
+        const hh = SCENES.exit.clock + Math.round(a.leaveAt / 60);
+        a.note = `Your exit: Gate ${GATES[best].short}, leave at ${String(Math.floor(hh / 60) % 24).padStart(2, "0")}:${String(hh % 60).padStart(2, "0")}. ${d.name}.`;
       }
     } else {
       a.leaveAt = w.rng() * 6 * 60;
       // without guidance: half head for the main entrance, the rest for the gate they know best
       const known = (Object.entries(d.gates) as [GateId, number][]).sort((p, q) => p[1] - q[1])[0][0];
       a.gate = w.rng() < 0.5 ? "S" : known;
-      assigned[a.gate]++;
+      if (w.houston) take(a.gate, a.leaveAt / 60);
     }
   }
   push(
     w,
     w.houston
-      ? "Exit plan sent: 7 groups in waves over an hour, spread over 4 gates. Wall and phones show each zone its time."
+      ? `Exit plan sent, gate by gate: ${exitWaves()}. Each phone gets its gate and a time to leave.`
       : "Last set over. No exit plan: everyone leaves at once.",
     w.houston ? "ok" : "flare",
   );

@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { composeCard, sourceName, sourceText, type Source } from "@/lib/graphics/compose";
+import { composeCard, lineupChanges, sourceName, sourceText, type Source } from "@/lib/graphics/compose";
+import { getScenario } from "@/lib/scenarios";
 import { GROUP_RO, LIB_NAME_RO, VAR_LABEL_RO } from "@/lib/graphics/names-ro";
 import { STATEMENTS, STATEMENT_VAR_LABELS } from "@/lib/graphics/statements";
 import { TEMPLATES, VAR_LABELS } from "@/lib/graphics/templates";
@@ -34,10 +35,15 @@ const WEATHER_ITEMS = new Set(["rain", "lightning", "wind", "heat", "show-paused
 
 /** Opened from a card's alternative: what it replaces, and the library item to start from. */
 export type ComposeContext = {
-  replaces: { id: string; decision: string };
+  /** an alternative on a pending card: the announcement replaces it */
+  replaces?: { id: string; decision: string };
   heading: string;
   what: { title: string; option: string };
+  /** a correction of a withdrawn card (its English title) */
+  correction?: string;
   preset?: { kind: Source["kind"]; id: string };
+  /** fill-ins to start from (a correction starts from what was sent) */
+  vars?: Record<string, string>;
 };
 const OPEN_EVENT = "houston:compose";
 export function openComposer(ctx: ComposeContext) {
@@ -68,7 +74,7 @@ export function NewAnnouncementButton({ time }: { time: string }) {
         {t.newAnn}
       </button>
       {/* on <body>: the glass panels' backdrop blur would trap a fixed overlay inside them */}
-      {open && createPortal(<Composer key={ctx?.replaces.id ?? "new"} time={time} ctx={ctx} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<Composer key={ctx ? `${ctx.replaces?.id ?? ""}${ctx.correction ?? ""}` : "new"} time={time} ctx={ctx} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
@@ -79,8 +85,9 @@ function Composer({ time, ctx, onClose }: { time: string; ctx: ComposeContext | 
   const s = useHouston();
   const start = ctx?.preset ? (ITEMS.find((i) => i.kind === ctx.preset!.kind && i.id === ctx.preset!.id) ?? null) : null;
   const [item, setItem] = useState<Item | null>(start);
-  const [vars, setVars] = useState<Record<string, string>>(start ? { ...start.vars } : {});
-  const [shown, setShown] = useState<Record<string, string>>(start ? { ...start.vars } : {}); // preview lags typing a little
+  const startVars = start ? { ...start.vars, ...(ctx?.vars ?? {}) } : {};
+  const [vars, setVars] = useState<Record<string, string>>(startVars);
+  const [shown, setShown] = useState<Record<string, string>>(startVars); // preview lags typing a little
   const [channels, setChannels] = useState<Channel[]>(CHANNELS);
 
   useEffect(() => {
@@ -95,6 +102,8 @@ function Composer({ time, ctx, onClose }: { time: string; ctx: ComposeContext | 
 
   const src = useMemo<Source | null>(() => (item ? { kind: item.kind, id: item.id, vars } : null), [item, vars]);
   const text = useMemo(() => (src ? sourceText(src) : null), [src]);
+  const mainStage = useMemo(() => getScenario(s.scenario).lineup.map((l) => l.artist), [s.scenario]);
+  const moves = useMemo(() => (src ? lineupChanges(src, mainStage) : []), [src, mainStage]);
   const lang = ui === "ro" ? "ro" : "en";
   const preview = useMemo(() => {
     if (!item) return "";
@@ -122,14 +131,18 @@ function Composer({ time, ctx, onClose }: { time: string; ctx: ComposeContext | 
     if (!src || !item || !channels.length) return;
     const id = `ops-${Date.now().toString(36)}`;
     const nm = { en: sourceName(src, "en"), ro: sourceName(src, "ro") };
-    const what = ctx
-      ? { en: STR.en.composedWhat(ctx.what.title, ctx.what.option), ro: STR.ro.composedWhat(ctx.what.title, ctx.what.option) }
-      : {
+    const what = ctx?.correction
+      ? { en: STR.en.correctionWhat(ctx.correction), ro: STR.ro.correctionWhat(ctx.correction) }
+      : ctx?.replaces
+        ? { en: STR.en.composedWhat(ctx.what.title, ctx.what.option), ro: STR.ro.composedWhat(ctx.what.title, ctx.what.option) }
+        : {
           en: `Written by ops from the library (“${nm.en}”). Check the text in each language, then approve.`,
           ro: `Scris de echipă din bibliotecă („${nm.ro}”). Verifică textul în fiecare limbă, apoi aprobă.`,
         };
     const card = composeCard(src, { id, at: time, channels, origin: "ops", what });
     if (!card) return;
+    // A schedule announcement moves the timetable when it's approved, like the scripted swap.
+    if (moves.length) card.lineup_changes = moves;
     // An all-clear ends the weather warnings still on the wall.
     if (item.id === "allclear")
       card.supersedes = s.cards
@@ -220,6 +233,11 @@ function Composer({ time, ctx, onClose }: { time: string; ctx: ComposeContext | 
                   {text.wall[lang]}
                 </p>
                 <p className="mt-1 text-xs text-ink-3">{t.allLangs}</p>
+                {moves.length > 0 && (
+                  <p className="mt-2 rounded-phi-2 bg-signal/10 px-2.5 py-1.5 text-sm text-[#1f4f78]">
+                    {t.movesTimetable(moves.map((m) => `${m.artist} ${m.time}`).join(" · "))}
+                  </p>
+                )}
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <span className="text-sm text-ink-2">{t.sendTo}</span>

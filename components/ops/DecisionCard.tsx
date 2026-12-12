@@ -4,12 +4,32 @@ import { useState } from "react";
 import { dispatch } from "@/lib/store";
 import { LANGS, type Lang, type SituationCard } from "@/lib/types";
 import { Badge } from "@/components/ui";
-import { fmtDur, useT, useUiLang } from "@/lib/i18n";
+import { fmtDur, useT, useUiLang, type Str } from "@/lib/i18n";
+import { isCritical } from "@/lib/graphics/compose";
 import { cardText } from "@/lib/scenarios/ro";
 import { SocialDrafts } from "@/components/ops/SocialDrafts";
 import { openComposer } from "@/components/ops/NewAnnouncement";
 
 const dismiss = (id: string, decision?: string) => dispatch({ type: "card/dismiss", id, decision, nowMs: Date.now() });
+
+/**
+ * Send a card. A critical library item (evacuation, lightning) asks the operator to type a word
+ * first, so a mis-click can't tell 150,000 people to leave.
+ */
+export function sendCard(c: SituationCard, time: string, minute: number, t: Str) {
+  if (isCritical(c.source)) {
+    const typed = window.prompt(t.criticalPrompt(t.criticalWord));
+    if (typed?.trim().toUpperCase() !== t.criticalWord) return;
+  }
+  dispatch({ type: "card/approve", id: c.id, sent_at: time, sent_min: minute, nowMs: Date.now() });
+}
+
+const withdraw = (c: SituationCard, t: Str, correct?: { heading: string; what: string }) => {
+  if (!window.confirm(t.confirmWithdraw)) return;
+  dispatch({ type: "card/withdraw", id: c.id, nowMs: Date.now() });
+  if (correct)
+    openComposer({ heading: correct.heading, what: { title: c.title, option: "" }, correction: correct.what, preset: c.source && { kind: c.source.kind, id: c.source.id }, vars: c.source?.vars });
+};
 
 /**
  * One situation card: what happened, the options, the 5-language message, and the decision.
@@ -41,6 +61,7 @@ export function DecisionCard({
   const internal = c.channels.length === 0 || !c.message;
   const done = c.status === "approved";
   const closed = c.status === "dismissed";
+  const withdrawn = c.status === "withdrawn";
   const optionText = (label?: string) => {
     const i = c.options.findIndex((o) => o.label === label);
     return i >= 0 ? (text.options[i] ?? label) : label;
@@ -56,7 +77,7 @@ export function DecisionCard({
   const sevTone = c.severity === "high" ? "alert" : c.severity === "medium" ? "flare" : "neutral";
 
   return (
-    <article className={`glass-inset rise rounded-phi-4 p-5 transition ${done || closed ? "opacity-60" : ""}`}>
+    <article className={`glass-inset rise rounded-phi-4 p-5 transition ${done || closed || withdrawn ? "opacity-60" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <span className="font-mono text-xs text-ink-3">{t.detected} {c.detected_at}</span>
@@ -70,6 +91,8 @@ export function DecisionCard({
             <Badge tone="ok">{internal ? t.done : t.sent}</Badge>
           ) : closed ? (
             <Badge>{t.dismissed}</Badge>
+          ) : withdrawn ? (
+            <Badge tone="alert">{t.withdrawn}</Badge>
           ) : (
             <Badge tone={sevTone} pulse={c.severity === "high"}>
               {t.severity[c.severity]}
@@ -115,6 +138,12 @@ export function DecisionCard({
             </p>
           )}
 
+          {!!c.lineup_changes?.length && (
+            <p className="mt-3 rounded-phi-3 bg-signal/10 px-3 py-2 text-sm text-[#1f4f78]">
+              {t.movesTimetable(c.lineup_changes.map((m) => `${m.artist} ${m.time}`).join(" · "))}
+            </p>
+          )}
+
           {c.message && (
             <div className="mt-4 rounded-phi-3 border border-white/50 bg-white/45 p-4">
               <div className="mb-3 flex flex-wrap items-center gap-1">
@@ -146,9 +175,7 @@ export function DecisionCard({
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <button
               disabled={blocked}
-              onClick={() =>
-                dispatch({ type: "card/approve", id: c.id, sent_at: time, sent_min: minute, nowMs: Date.now() })
-              }
+              onClick={() => sendCard(c, time, minute, t)}
               className={`rounded-full px-6 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:bg-ink/10 disabled:text-ink-3 disabled:shadow-none ${
                 internal
                   ? "bg-ink text-paper hover:bg-[#241d4d]"
@@ -180,20 +207,44 @@ export function DecisionCard({
           </div>
         </>
       )}
-      {done && sentAt && (
+      {(done || withdrawn) && sentAt && (
         <p className="mt-2 text-sm text-[#1f6e4a]">
           {t.sentTo(sentAt, c.channels.map((ch) => t.channel[ch]).join(", "))}
           {told != null && <span className="font-semibold"> · {t.toldIn(fmtDur(told))}</span>}
+          {done && c.decided_by && <span className="text-ink-3"> · {t.byWho(c.decided_by)}</span>}
         </p>
       )}
-      {done && internal && <p className="mt-2 text-sm text-[#245f91]">{t.acknowledged}</p>}
+      {done && internal && (
+        <p className="mt-2 text-sm text-[#245f91]">
+          {t.acknowledged}
+          {c.decided_by && <span className="text-ink-3"> · {t.byWho(c.decided_by)}</span>}
+        </p>
+      )}
+      {done && !internal && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            onClick={() => withdraw(c, t)}
+            className="rounded-full px-3 py-1 text-xs font-semibold text-[#a82e22] ring-1 ring-alert/30 transition hover:bg-alert/10"
+          >
+            {t.withdraw}
+          </button>
+          <button
+            onClick={() => withdraw(c, t, { heading: t.correctionOf(text.title), what: c.title })}
+            className="rounded-full px-3 py-1 text-xs font-semibold text-ink-2 ring-1 ring-ink/15 transition hover:bg-white/60"
+          >
+            {t.correct}
+          </button>
+        </div>
+      )}
+      {withdrawn && <p className="mt-2 text-sm font-medium text-[#a82e22]">{t.withdrawnNote(c.decided_by ?? "ops")}</p>}
       {closed && (
         <p className="mt-2 text-sm text-ink-2">
           {c.decision ? t.decided(optionText(c.decision) ?? c.decision) : t.closedNoSend}
           {c.replaced_by && <> {t.replacedBy}</>}
+          {c.decided_by && <span className="text-ink-3"> · {t.byWho(c.decided_by)}</span>}
         </p>
       )}
-      {!closed && <SocialDrafts card={c} ui={ui} />}
+      {!closed && !withdrawn && <SocialDrafts card={c} ui={ui} />}
     </article>
   );
 }

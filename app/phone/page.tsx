@@ -22,6 +22,7 @@ type Labels = {
   exitWait: string;
   exitGo: string;
   empty: string;
+  withdrawn: string;
 };
 
 const L: Record<Lang, Labels> = {
@@ -37,6 +38,7 @@ const L: Record<Lang, Labels> = {
     exitWait: "Valul tău de plecare",
     exitGo: "Poarta ta pleacă acum",
     empty: "Nicio noutate încă. Distracție plăcută!",
+    withdrawn: "Retras de organizatori",
   },
   en: {
     title: "Your plan",
@@ -50,6 +52,7 @@ const L: Record<Lang, Labels> = {
     exitWait: "Your exit wave",
     exitGo: "Your gate is leaving now",
     empty: "No updates yet. Enjoy the show.",
+    withdrawn: "Withdrawn by the organisers",
   },
   bg: {
     title: "Твоят план",
@@ -63,6 +66,7 @@ const L: Record<Lang, Labels> = {
     exitWait: "Твоята вълна за изход",
     exitGo: "Твоят вход тръгва сега",
     empty: "Все още няма новини. Приятно шоу!",
+    withdrawn: "Оттеглено от организаторите",
   },
   hu: {
     title: "A terved",
@@ -76,6 +80,7 @@ const L: Record<Lang, Labels> = {
     exitWait: "A kijutási hullámod",
     exitGo: "A kapud most indul",
     empty: "Még nincs újdonság. Jó szórakozást!",
+    withdrawn: "A szervezők visszavonták",
   },
   de: {
     title: "Dein Plan",
@@ -89,6 +94,7 @@ const L: Record<Lang, Labels> = {
     exitWait: "Deine Ausgangswelle",
     exitGo: "Dein Tor geht jetzt los",
     empty: "Noch keine Neuigkeiten. Viel Spaß!",
+    withdrawn: "Von den Veranstaltern zurückgezogen",
   },
 };
 
@@ -192,7 +198,7 @@ export default function Phone() {
             {plan && <PlanCard plan={plan} t={L[lang]} origin={origin} />}
             {pushes.length === 0 && <p className="mt-10 text-center text-sm text-ink-3">{L[lang].empty}</p>}
             {[...pushes].reverse().map((b) => (
-              <div key={b.card_id} className="glass rise rounded-phi-4 p-4">
+              <div key={b.card_id} className={`glass rise rounded-phi-4 p-4 ${b.withdrawn_ms ? "opacity-60" : ""}`}>
                 <div className="flex items-center justify-between text-[11px] font-semibold tracking-wide text-ink-3">
                   <span className="inline-flex items-center gap-2">
                     <Logo variant="icon" className="h-3.5" />
@@ -200,7 +206,8 @@ export default function Phone() {
                   </span>
                   <span className="font-mono">{b.sent_at}</span>
                 </div>
-                <p className="mt-2 text-[15px] leading-snug text-ink">{b.message[lang]}</p>
+                {b.withdrawn_ms && <p className="mt-2 text-[12px] font-semibold tracking-wide text-alert uppercase">{L[lang].withdrawn}</p>}
+                <p className={`mt-2 text-[15px] leading-snug text-ink ${b.withdrawn_ms ? "line-through decoration-ink/40" : ""}`}>{b.message[lang]}</p>
               </div>
             ))}
           </div>

@@ -8,7 +8,20 @@ import type { HoustonState, Lang } from "./types";
 // changes, the site weather and storm, the exit waves, the latest message). It can't drift from
 // what ops has approved, and it costs nothing to run.
 
-export type Intent = "help" | "shelter" | "exit" | "artist" | "now" | "times" | "weather" | "news";
+export type Intent =
+  | "help"
+  | "shelter"
+  | "toilets"
+  | "water"
+  | "money"
+  | "charge"
+  | "lost"
+  | "exit"
+  | "artist"
+  | "now"
+  | "times"
+  | "weather"
+  | "news";
 export type Asked = { q: string; intent: Intent | null; artist?: string };
 
 /** Lowercase, no diacritics (ș → s, ő → o, й → и), so stems match however people type. */
@@ -25,12 +38,22 @@ const norm = (s: string) =>
 const KEYS: [Intent, string[]][] = [
   ["help", ["help", "medic", "doctor", "hurt", "injur", "first aid", "emergenc", "ambulan", "ajutor", "ranit", "urgent", "salvar", "помощ", "лекар", "медик", "ранен", "линейка", "segit", "orvos", "mento", "serult", "hilfe", "arzt", "sanitat", "verletz", "notfall", "notarzt"]],
   ["shelter", ["=rain", "=raining", "=rainy", "shelter", "storm", "^cover", "lightning", "thunder", "ploaie", "ploua", "adapost", "furtun", "fulger", "acoperit", "дъжд", "вали", "подслон", "буря", "гръм", "покрит", "eso", "esik", "fedett", "vihar", "villam", "regen", "schutz", "unterstand", "gewitter", "blitz", "uberdacht"]],
+  // the practical questions people ask most at a festival (before "exit": "charge my phone before I go home")
+  ["toilets", ["toilet", "=wc", "=loo", "bathroom", "restroom", "toalet", "=baie", "тоалет", "mosdo", "=vece", "=klo"]],
+  ["water", ["water", "thirst", "refill", "drinking", "=apa", "=sete", "вода", "жаден", "жадна", "=viz", "szomj", "ivoviz", "wasser", "durst"]],
+  // money before charge: "top up my card" is about money, "charge my phone" is not
+  ["money", ["top up", "topup", "top-up", "cashless", "=card", "=money", "=pay", "payment", "reincarc", "alimentez", "=bani", "=plata", "plati", "карта", "пари", "плащ", "feltolt", "kartya", "penz", "fizet", "karte", "=geld", "bezahl", "guthaben"]],
+  ["charge", ["charg", "battery", "power bank", "powerbank", "incarc", "baterie", "заред", "батери", "tolt", "akkumul", "=akku", "aufladen", "ladestation", "=laden", "=handy"]],
+  ["lost", ["lost", "missing", "friend", "my group", "pierd", "prieten", "загуб", "изгуб", "приятел", "elvesz", "eltunt", "barat", "verlor", "vermiss", "freund", "fundbur"]],
   ["exit", ["exit", "leave", "=home", "gate", "bus", "train", "iesire", "plec", "acasa", "poarta", "autobuz", "tren", "изход", "тръгва", "вкъщи", "вход", "автобус", "влак", "kijarat", "kapu", "haza", "busz", "vonat", "ausgang", "heim", "hause", "tor", "zug", "abfahrt"]],
   ["now", ["now", "playing", "on stage", "who", "next", "acum", "canta", "cine", "urmeaz", "сега", "свири", "кой", "следва", "=most", "jatszik", "fellep", "kovetkez", "jetzt", "spielt", "wer", "danach", "gerade"]],
   ["times", ["time", "when", "lineup", "line-up", "schedule", "program", "set", "ora", "cand", "кога", "час", "програма", "mikor", "idopont", "musor", "wann", "uhr", "zeit", "spielplan", "timetable"]],
   ["weather", ["weather", "temperat", "hot", "cold", "wind", "forecast", "vreme", "cald", "frig", "vant", "prognoz", "време", "температ", "горещ", "студ", "вятър", "прогноза", "idojaras", "homerseklet", "meleg", "hideg", "szel", "wetter", "warm", "kalt", "vorhersage"]],
   ["news", ["news", "update", "latest", "happen", "noutat", "nou", "ultim", "intampl", "новини", "ново", "последн", "hirek", "ujdonsag", "friss", "neuigkeit", "neu", "los"]],
 ];
+
+/** Intents before this index beat an artist's name; the rest ("now", "times"…) come after it. */
+const SPLIT = KEYS.findIndex(([i]) => i === "now");
 
 export function understand(q: string, artists: string[]): Asked {
   const n = norm(q);
@@ -42,7 +65,7 @@ export function understand(q: string, artists: string[]): Asked {
     if (start) return words.some((w) => w.startsWith(key));
     return whole || key.length <= 3 ? words.includes(key) : n.includes(key);
   };
-  for (const [intent, keys] of KEYS.slice(0, 3)) if (keys.some(has)) return { q, intent };
+  for (const [intent, keys] of KEYS.slice(0, SPLIT)) if (keys.some(has)) return { q, intent };
   // an artist's name beats "now" and "times": "when is NOVA?" → NOVA
   const artist = artists.find((a) => {
     const an = norm(a);
@@ -50,7 +73,7 @@ export function understand(q: string, artists: string[]): Asked {
     return n.includes(an) || (first.length >= 4 && words.includes(first));
   });
   if (artist) return { q, intent: "artist", artist };
-  for (const [intent, keys] of KEYS.slice(3)) if (keys.some(has)) return { q, intent };
+  for (const [intent, keys] of KEYS.slice(SPLIT)) if (keys.some(has)) return { q, intent };
   return { q, intent: null };
 }
 
@@ -79,6 +102,13 @@ type Words = {
   exitPlan: (waves: string, g: string, desc: string, at: string) => string;
   exitBefore: (g: string, desc: string) => string;
   help: string;
+  toilets: string;
+  water: string;
+  money: string;
+  charge: string;
+  lost: string;
+  /** the newer topics, added to the fallback */
+  more: string;
   latest: (at: string, msg: string) => string;
   noNews: string;
   fallback: string;
@@ -106,6 +136,12 @@ const W: Record<Lang, Words> = {
     exitPlan: (waves, g, d, at) => `Exit by gate: ${waves}. Your gate is ${g} (${d}), at ${at}. Buses every 10 min from Gate A.`,
     exitBefore: (g, d) => `Your gate is ${g} (${d}). Houston sends the exit plan by gate to this phone before the last set. Buses leave from Gate A.`,
     help: "Medical tent: follow the red + signs on the site map. Any steward can call a medic to you. Emergency: 112.",
+    toilets: "Toilets are at every gate, next to every bar and beside Berăria NIBIRU. Free drinking water is at each toilet block.",
+    water: "Free drinking water: refill points at every toilet block (every gate, every bar, Berăria NIBIRU). Bring an empty bottle.",
+    money: "Top up your festival card at the booths at every gate. Bars take bank cards too.",
+    charge: "Phone charging: the charging lockers at the info point by Gate A and at the Promenade arcades.",
+    lost: "Lost your group? Meet at a gate sign you both know. Lost & found and the meeting point are at the info point by Gate A. A lost child: tell any steward right away.",
+    more: "Also: toilets and water, phone charging, card top-up, lost & found.",
     latest: (at, m) => `Latest (${at}): ${m}`,
     noNews: "No updates yet.",
     fallback: "I can tell you who's on now, set times, where to shelter from rain, the weather, how to get home, where to find help and the latest news.",
@@ -131,6 +167,12 @@ const W: Record<Lang, Words> = {
     exitPlan: (waves, g, d, at) => `Ieșirea pe porți: ${waves}. Poarta ta e ${g} (${d}), la ${at}. Autobuze la fiecare 10 min de la Poarta A.`,
     exitBefore: (g, d) => `Poarta ta e ${g} (${d}). Houston îți trimite planul de ieșire pe porți pe telefon înainte de ultimul set. Autobuzele pleacă de la Poarta A.`,
     help: "Cortul medical: urmează semnele roșii cu + de pe hartă. Orice steward poate chema un medic la tine. Urgențe: 112.",
+    toilets: "Toalete sunt la fiecare poartă, lângă fiecare bar și lângă Berăria NIBIRU. Apă potabilă gratuită găsești la fiecare grup de toalete.",
+    water: "Apă potabilă gratuită: puncte de umplere la fiecare grup de toalete (la porți, la baruri, la Berăria NIBIRU). Ia o sticlă goală cu tine.",
+    money: "Alimentează cardul de festival la standurile de la fiecare poartă. La baruri poți plăti și cu cardul bancar.",
+    charge: "Încărcare telefon: dulapurile cu încărcătoare de la punctul de informații de lângă Poarta A și de la arcadele Promenadei.",
+    lost: "Te-ai pierdut de grup? Întâlniți-vă la un indicator de poartă pe care îl știți amândoi. Obiectele pierdute și punctul de întâlnire sunt la punctul de informații de lângă Poarta A. Un copil pierdut: spune imediat oricărui steward.",
+    more: "Și: toalete și apă, încărcare telefon, alimentare card, obiecte pierdute.",
     latest: (at, m) => `Ultima veste (${at}): ${m}`,
     noNews: "Nicio noutate încă.",
     fallback: "Îți pot spune cine cântă acum, programul, unde te adăpostești de ploaie, vremea, cum ajungi acasă, unde găsești ajutor și ultimele noutăți.",
@@ -156,6 +198,12 @@ const W: Record<Lang, Words> = {
     exitPlan: (waves, g, d, at) => `Изход по входове: ${waves}. Твоят вход е ${g} (${d}), в ${at}. Автобуси на всеки 10 мин от вход A.`,
     exitBefore: (g, d) => `Твоят вход е ${g} (${d}). Houston ще ти изпрати плана за изход по входове преди последния сет. Автобусите тръгват от вход A.`,
     help: "Медицинска палатка: следвай червените знаци + на картата. Всеки стюард може да повика медик при теб. Спешни случаи: 112.",
+    toilets: "Тоалетни има на всеки вход, до всеки бар и до Berăria NIBIRU. Безплатна питейна вода има при всяка група тоалетни.",
+    water: "Безплатна питейна вода: места за пълнене при всяка група тоалетни (на входовете, при баровете, при Berăria NIBIRU). Вземи празна бутилка.",
+    money: "Зареди фестивалната си карта на гишетата при всеки вход. В баровете можеш да платиш и с банкова карта.",
+    charge: "Зареждане на телефон: шкафчетата със зарядни при информационния пункт до Вход A и при аркадите на Променадата.",
+    lost: "Изгуби групата си? Срещнете се при табела на вход, която и двамата знаете. Изгубени вещи и мястото за среща са при информационния пункт до Вход A. Изгубено дете: кажи веднага на някой стюард.",
+    more: "Също: тоалетни и вода, зареждане на телефон, карта, изгубени вещи.",
     latest: (at, m) => `Последно (${at}): ${m}`,
     noNews: "Все още няма новини.",
     fallback: "Мога да ти кажа кой свири сега, програмата, къде да се скриеш от дъжда, времето, как да се прибереш, къде има помощ и последните новини.",
@@ -181,6 +229,12 @@ const W: Record<Lang, Words> = {
     exitPlan: (waves, g, d, at) => `Kijutás kapunként: ${waves}. A te kapud: ${g} (${d}), ${at}. Buszok 10 percenként az A kaputól.`,
     exitBefore: (g, d) => `A te kapud: ${g} (${d}). A Houston az utolsó szett előtt elküldi erre a telefonra a kapunkénti kijutási tervet. A buszok az A kaputól indulnak.`,
     help: "Orvosi sátor: kövesd a térképen a piros + jeleket. Bármelyik steward orvost hív hozzád. Segélyhívó: 112.",
+    toilets: "Mosdók minden kapunál, minden bár mellett és a Berăria NIBIRU mellett vannak. Ingyenes ivóvizet minden mosdócsoportnál találsz.",
+    water: "Ingyenes ivóvíz: töltőpontok minden mosdócsoportnál (a kapuknál, a bároknál, a Berăria NIBIRU-nál). Hozz magaddal üres palackot.",
+    money: "A fesztiválkártyádat minden kapunál a feltöltőpultoknál töltheted fel. A bárokban bankkártyával is fizethetsz.",
+    charge: "Telefontöltés: töltős szekrények az A kapu melletti infópontnál és a sétány árkádjainál.",
+    lost: "Elvesztetted a társaságod? Találkozzatok egy kaputáblánál, amit mindketten ismertek. A talált tárgyak és a találkozási pont az A kapu melletti infópontnál van. Elveszett gyerek: azonnal szólj bármelyik stewardnak.",
+    more: "Továbbá: mosdó és víz, telefontöltés, kártyafeltöltés, talált tárgyak.",
     latest: (at, m) => `Legutóbb (${at}): ${m}`,
     noNews: "Még nincs újdonság.",
     fallback: "Ebben segítek: ki lép fel most, a program, hova húzódj be eső elől, az időjárás, hogyan jutsz haza, hol kapsz segítséget, és a legfrissebb hírek.",
@@ -206,6 +260,12 @@ const W: Record<Lang, Words> = {
     exitPlan: (waves, g, d, at) => `Ausgang nach Toren: ${waves}. Dein Tor ist ${g} (${d}), um ${at}. Busse alle 10 Min. ab Tor A.`,
     exitBefore: (g, d) => `Dein Tor ist ${g} (${d}). Houston schickt dir den Ausgangsplan nach Toren vor dem letzten Set aufs Handy. Busse fahren ab Tor A.`,
     help: "Sanitätszelt: folge den roten +-Schildern auf dem Plan. Jeder Steward ruft dir einen Sanitäter. Notruf: 112.",
+    toilets: "Toiletten gibt es an jedem Tor, neben jeder Bar und neben der Berăria NIBIRU. Kostenloses Trinkwasser gibt es an jedem Toilettenblock.",
+    water: "Kostenloses Trinkwasser: Nachfüllstationen an jedem Toilettenblock (an den Toren, an den Bars, an der Berăria NIBIRU). Bring eine leere Flasche mit.",
+    money: "Lade deine Festivalkarte an den Ständen an jedem Tor auf. An den Bars kannst du auch mit Bankkarte zahlen.",
+    charge: "Handy laden: die Ladeschließfächer am Infopunkt bei Tor A und an den Promenaden-Arkaden.",
+    lost: "Deine Gruppe verloren? Trefft euch an einem Torschild, das ihr beide kennt. Fundbüro und Treffpunkt sind am Infopunkt bei Tor A. Ein verlorenes Kind: sag sofort einem Steward Bescheid.",
+    more: "Außerdem: Toiletten und Wasser, Handy laden, Karte aufladen, Fundbüro.",
     latest: (at, m) => `Zuletzt (${at}): ${m}`,
     noNews: "Noch keine Neuigkeiten.",
     fallback: "Ich sage dir, wer gerade spielt, die Spielzeiten, wo du dich bei Regen unterstellst, das Wetter, wie du heimkommst, wo es Hilfe gibt und das Neueste.",
@@ -223,6 +283,16 @@ export function answer(a: Asked, s: HoustonState, minutes: number, lang: Lang): 
   switch (a.intent) {
     case "help":
       return w.help;
+    case "toilets":
+      return w.toilets;
+    case "water":
+      return w.water;
+    case "money":
+      return w.money;
+    case "charge":
+      return w.charge;
+    case "lost":
+      return w.lost;
 
     case "shelter": {
       const cell = stormCell(m);
@@ -282,7 +352,7 @@ export function answer(a: Asked, s: HoustonState, minutes: number, lang: Lang): 
     }
 
     default:
-      return w.fallback;
+      return `${w.fallback} ${w.more}`;
   }
 }
 
@@ -294,6 +364,7 @@ export const CHIPS: Record<Lang, { intent: Intent; label: string }[]> = {
     { intent: "shelter", label: "Rain shelter" },
     { intent: "exit", label: "Getting home" },
     { intent: "help", label: "Help" },
+    { intent: "toilets", label: "Toilets & water" },
   ],
   ro: [
     { intent: "now", label: "Cine cântă acum?" },
@@ -301,6 +372,7 @@ export const CHIPS: Record<Lang, { intent: Intent; label: string }[]> = {
     { intent: "shelter", label: "Adăpost de ploaie" },
     { intent: "exit", label: "Spre casă" },
     { intent: "help", label: "Ajutor" },
+    { intent: "toilets", label: "Toalete și apă" },
   ],
   bg: [
     { intent: "now", label: "Кой свири сега?" },
@@ -308,6 +380,7 @@ export const CHIPS: Record<Lang, { intent: Intent; label: string }[]> = {
     { intent: "shelter", label: "Подслон от дъжд" },
     { intent: "exit", label: "Към вкъщи" },
     { intent: "help", label: "Помощ" },
+    { intent: "toilets", label: "Тоалетни и вода" },
   ],
   hu: [
     { intent: "now", label: "Ki lép fel most?" },
@@ -315,6 +388,7 @@ export const CHIPS: Record<Lang, { intent: Intent; label: string }[]> = {
     { intent: "shelter", label: "Fedett hely" },
     { intent: "exit", label: "Hazajutás" },
     { intent: "help", label: "Segítség" },
+    { intent: "toilets", label: "Mosdó és víz" },
   ],
   de: [
     { intent: "now", label: "Wer spielt jetzt?" },
@@ -322,6 +396,7 @@ export const CHIPS: Record<Lang, { intent: Intent; label: string }[]> = {
     { intent: "shelter", label: "Regen: Unterstand" },
     { intent: "exit", label: "Heimweg" },
     { intent: "help", label: "Hilfe" },
+    { intent: "toilets", label: "Toiletten & Wasser" },
   ],
 };
 

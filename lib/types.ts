@@ -33,7 +33,10 @@ export type SituationCard = {
   lineup_changes?: { artist: string; time: string }[];
   /** empty = ops-only card: approving it acknowledges, nothing is broadcast */
   channels: Channel[];
-  status: "pending" | "approved" | "dismissed";
+  /** withdrawn: approved, then taken back by ops (the message leaves the wall, phones mark it) */
+  status: "pending" | "approved" | "dismissed" | "withdrawn";
+  /** operator who approved, closed or withdrew it */
+  decided_by?: string;
   /** what ops chose when the card was closed without sending its message */
   decision?: string;
   /** the announcement ops wrote instead of this card */
@@ -108,6 +111,9 @@ export type Broadcast = {
   /** wall-clock ms: card raised, and message out on every channel */
   detected_ms?: number;
   sent_ms?: number;
+  sent_by?: string;
+  /** taken back by ops: off the wall, marked on phones */
+  withdrawn_ms?: number;
 };
 
 export type Clock = {
@@ -136,14 +142,16 @@ export type HoustonState = {
 };
 
 export type Action =
-  | { type: "reset"; scenario?: string }
+  | { type: "reset"; scenario?: string; by?: string }
   | { type: "clock/set"; clock: Partial<Clock> }
   | { type: "autopause/set"; on: boolean }
   | { type: "skipquiet/set"; on: boolean }
   | { type: "event/fire"; event: ScenarioEvent; nowMs: number; silent?: boolean }
-  | { type: "card/approve"; id: string; sent_at: string; sent_min: number; nowMs: number }
+  | { type: "card/approve"; id: string; sent_at: string; sent_min: number; nowMs: number; by?: string }
   /** close a card without a public message: "Wait and see", "Monitor only", or just not needed */
-  | { type: "card/dismiss"; id: string; decision?: string; nowMs: number }
+  | { type: "card/dismiss"; id: string; decision?: string; nowMs: number; by?: string }
+  /** take back a sent message: it leaves the wall, phones mark it withdrawn, its effects stop */
+  | { type: "card/withdraw"; id: string; nowMs: number; by?: string }
   /**
    * A card made on the night (ops from the library, or a live-data rule), with its feed line.
    * `replaces`: ops chose another option on that card and wrote this announcement instead.
@@ -154,4 +162,5 @@ export type Action =
       event?: Omit<ScenarioEvent, "card">;
       nowMs: number;
       replaces?: { id: string; decision: string };
+      by?: string;
     };

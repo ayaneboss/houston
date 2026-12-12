@@ -12,6 +12,34 @@ export type Source = NonNullable<SituationCard["source"]>;
 
 const SEVERITY: Record<Level, SituationCard["severity"]> = { critical: "high", warning: "medium", advisory: "medium", info: "low" };
 
+/** Library items that change set times, and which fill-ins hold each artist and their new time. */
+const SCHEDULE: Record<string, [artist: string, time: string][]> = {
+  "new-times": [
+    ["other", "other_time"],
+    ["artist", "time"],
+  ],
+  "artist-delay": [["artist", "time"]],
+  delay: [["artist", "time"]],
+};
+
+/**
+ * The Main Stage set-time changes a schedule announcement makes, so approving it moves the
+ * timetable, the wall's Now / Next and the phones like the scripted swap does. Only artists who
+ * play the Main Stage tonight, only real times.
+ */
+export function lineupChanges(src: Pick<Source, "id" | "vars">, mainStage: string[]): { artist: string; time: string }[] {
+  if (src.vars.stage && !/main/i.test(src.vars.stage)) return [];
+  return (SCHEDULE[src.id] ?? []).flatMap(([a, t]) => {
+    const wanted = (src.vars[a] ?? "").trim().toLowerCase();
+    const artist = mainStage.find((x) => x.toLowerCase() === wanted);
+    const time = (src.vars[t] ?? "").trim();
+    return artist && /^([01]?\d|2[0-3]):[0-5]\d$/.test(time) ? [{ artist, time: time.padStart(5, "0") }] : [];
+  });
+}
+
+/** Library items whose approval asks the operator to type a word first (evacuation, lightning). */
+export const isCritical = (src?: Source) => !!src && sourceText(src)?.level === "critical";
+
 export function sourceName(src: Pick<Source, "kind" | "id">, lang: "en" | "ro") {
   const en = (src.kind === "statement" ? statementById(src.id)?.name : templateById(src.id)?.name) ?? src.id;
   return lang === "ro" ? (LIB_NAME_RO[src.id] ?? en) : en;

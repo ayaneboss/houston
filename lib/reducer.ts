@@ -100,7 +100,7 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
         if (replaces) {
           cards = cards.map((c) =>
             c.id === replaces.id && c.status === "pending"
-              ? { ...c, status: "dismissed", decision: replaces.decision, replaced_by: card.id, decided_ms: nowMs }
+              ? { ...c, status: "dismissed", decision: replaces.decision, replaced_by: card.id, decided_ms: nowMs, decided_by: action.by }
               : c,
           );
         }
@@ -129,8 +129,22 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
           clock,
           holdUntilMs: Math.max(state.holdUntilMs, action.nowMs + HOLD_AFTER_SIGNAL_MS),
           cards: state.cards.map((c) =>
-            c.id === card.id ? { ...c, status: "dismissed", decision: action.decision, decided_ms: action.nowMs } : c,
+            c.id === card.id
+              ? { ...c, status: "dismissed", decision: action.decision, decided_ms: action.nowMs, decided_by: action.by }
+              : c,
           ),
+        };
+      }
+
+      case "card/withdraw": {
+        const card = state.cards.find((c) => c.id === action.id);
+        if (!card || card.status !== "approved") return state;
+        return {
+          ...state,
+          cards: state.cards.map((c) =>
+            c.id === card.id ? { ...c, status: "withdrawn", decided_ms: action.nowMs, decided_by: action.by } : c,
+          ),
+          broadcasts: state.broadcasts.map((b) => (b.card_id === card.id ? { ...b, withdrawn_ms: action.nowMs } : b)),
         };
       }
 
@@ -160,6 +174,7 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
                   supersedes: card.supersedes,
                   detected_ms: card.detected_ms,
                   sent_ms: action.nowMs,
+                  sent_by: action.by,
                 },
               ]
             : state.broadcasts;
@@ -167,7 +182,9 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
           ...state,
           clock,
           holdUntilMs: Math.max(state.holdUntilMs, action.nowMs + (broadcasts === state.broadcasts ? HOLD_AFTER_SIGNAL_MS : HOLD_AFTER_SEND_MS)),
-          cards: state.cards.map((c) => (c.id === action.id ? { ...c, status: "approved", decided_ms: action.nowMs } : c)),
+          cards: state.cards.map((c) =>
+            c.id === action.id ? { ...c, status: "approved", decided_ms: action.nowMs, decided_by: action.by } : c,
+          ),
           broadcasts,
         };
       }
