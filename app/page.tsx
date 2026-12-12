@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Eyebrow, Logo } from "@/components/ui";
+import { ScrollVideo } from "@/components/hero/ScrollVideo";
 
 /* Public landing page: explains Houston. The live screens are not linked from here;
    the demo goes in the #demo slot below. */
@@ -114,60 +115,10 @@ export default function Home() {
         </nav>
       </header>
 
-      {/* Hero */}
-      <section id="top" className="relative overflow-hidden px-6 pt-24 pb-16 text-center sm:pt-32">
-        <svg
-          aria-hidden
-          viewBox="0 0 1000 1000"
-          className="pointer-events-none absolute top-[42%] left-1/2 -z-10 w-[1300px] max-w-none -translate-x-1/2 -translate-y-1/2 -rotate-[16deg]"
-        >
-          <ellipse cx="500" cy="500" rx="485" ry="165" fill="none" stroke="#3f88c5" strokeOpacity=".25" />
-          <ellipse cx="500" cy="500" rx="390" ry="118" fill="none" stroke="#140f2d" strokeOpacity=".07" />
-          <circle cx="915" cy="415" r="5" fill="#e8a44f" />
-        </svg>
-
-        <div className="rise mx-auto max-w-4xl">
-          <Eyebrow>Live mission control for festivals</Eyebrow>
-          <h1 className="font-display mt-6 text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl">
-            Every signal. <span className="text-signal">One response.</span>
-          </h1>
-          <p className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-ink-2 text-balance sm:text-xl">
-            Houston watches flights, weather and traffic around NIBIRU and Beach, Please!, drafts what to do, and after
-            one approval tells everyone: the LED wall, every phone and the bot, in five languages.
-          </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <a
-              href="#demo"
-              className="group inline-flex items-center gap-2 rounded-full bg-ink py-3.5 pr-5 pl-6 text-base font-semibold text-paper shadow-[0_1.5rem_3rem_-1.5rem_rgb(20_15_45/.6)] transition hover:bg-[#241d4d]"
-            >
-              Watch the demo <span className="transition group-hover:translate-x-0.5">→</span>
-            </a>
-            <a
-              href="#how"
-              className="glass-inset rounded-full px-6 py-3.5 text-base font-medium transition hover:bg-white/60"
-            >
-              How it works
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Demo slot */}
-      <section id="demo" className="scroll-mt-28 px-4 pb-28">
-        <div className="glass mx-auto max-w-6xl rounded-phi-5 p-3 sm:p-4">
-          {/* Put the demo (video, embed or screenshot) inside this frame. */}
-          <div className="relative grid aspect-video place-items-center overflow-hidden rounded-phi-4 bg-gradient-to-br from-ink via-[#1d2350] to-[#24508a]">
-            <div className="flex flex-col items-center gap-5 text-paper">
-              <span className="grid h-20 w-20 place-items-center rounded-full bg-paper/95 text-ink shadow-xl">
-                <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="currentColor" aria-hidden>
-                  <path d="M7 4.5v15l12.5-7.5z" />
-                </svg>
-              </span>
-              <span className="font-mono text-xs tracking-[0.3em] text-paper/60 uppercase">Demo coming here</span>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Hero: the story video, scrubbed by scroll (also the demo) */}
+      <div id="demo" className="pb-28">
+        <ScrollVideo />
+      </div>
 
       {/* How it works */}
       <section id="how" className="scroll-mt-28 px-4 pb-28">
