@@ -5,13 +5,12 @@ import {
   FORECAST,
   crowdOnSite,
   dn39Minutes,
-  parking,
   rainAtSite,
   stages,
   stormCell,
   weatherNow,
 } from "@/lib/festival";
-import { useT, useUiLang } from "@/lib/i18n";
+import { fmtDur, informedMs, useT, useUiLang } from "@/lib/i18n";
 import { nowNext } from "@/lib/live";
 import { formatTime } from "@/lib/reducer";
 import { toMinutes } from "@/lib/scenarios";
@@ -36,12 +35,10 @@ function Tile({ label, children, foot, tone }: { label: string; children: React.
   );
 }
 
-export function KeyNumbers({ s, minutes, scenario }: { s: HoustonState; minutes: number; scenario: Scenario }) {
+export function KeyNumbers({ s, minutes }: { s: HoustonState; minutes: number }) {
   const crowd = crowdOnSite(s, minutes);
   const dn39 = dn39Minutes(s, minutes);
-  const lots = parking(s, minutes, scenario.exit_waves);
-  const cars = lots.reduce((n, p) => n + (p.cap * p.pct) / 100, 0);
-  const cap = lots.reduce((n, p) => n + p.cap, 0);
+  const told = informedMs(s.broadcasts.at(-1));
   const w = weatherNow(minutes);
   const { now, next } = nowNext(s, minutes);
   const cell = stormCell(minutes);
@@ -56,9 +53,10 @@ export function KeyNumbers({ s, minutes, scenario }: { s: HoustonState; minutes:
         <span className="font-display text-3xl font-semibold tabular-nums">{dn39}</span>
         <span className="text-sm text-ink-2">min</span>
       </Tile>
-      <Tile label={t.parking} foot={lots.map((p) => `${p.zone} ${p.pct}%`).join(" · ")}>
-        <span className="font-display text-3xl font-semibold tabular-nums">{Math.round((cars / cap) * 100)}%</span>
-        <span className="text-sm text-ink-2">{n(Math.round(cars))} {t.cars}</span>
+      <Tile label={t.tti} foot={told == null ? t.ttiNone : t.ttiBase}>
+        <span className={`font-display text-3xl font-semibold tabular-nums ${told == null ? "text-ink-3" : "text-[#1f6e4a]"}`}>
+          {told == null ? "—" : fmtDur(told)}
+        </span>
       </Tile>
       <Tile
         label={t.weatherAtSite}
@@ -234,6 +232,7 @@ export function SentLog({ s }: { s: HoustonState }) {
               <span className="ml-auto">{t.langs5}</span>
             </div>
             <p className="text-ink">{b.message[lang]}</p>
+            {informedMs(b) != null && <p className="mt-1 font-mono text-[11px] text-[#1f6e4a]">{t.toldIn(fmtDur(informedMs(b)!))}</p>}
           </li>
         ))}
       </ul>

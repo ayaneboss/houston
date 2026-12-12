@@ -23,6 +23,17 @@ export function setUiLang(l: UiLang) {
 }
 export const useT = () => STR[useUiLang()];
 
+/** Real time from Houston raising a card to the message being out: "41 s", "2 min 05 s", "1 h 04 min". */
+export function fmtDur(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+  return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
+}
+/** Detection → sent for one broadcast, when both moments are known. */
+export const informedMs = (b?: { detected_ms?: number; sent_ms?: number }) =>
+  b?.detected_ms != null && b.sent_ms != null ? b.sent_ms - b.detected_ms : undefined;
+
 const plural = (n: number, one: string, few: string) => (n === 1 ? `1 ${one}` : n % 100 >= 20 || n === 0 ? `${n} de ${few}` : `${n} ${few}`);
 
 const en = {
@@ -61,8 +72,10 @@ const en = {
   ofTickets: (n: string) => `of ${n} tickets today`,
   dn39: "DN39 Eforie → site",
   normal35: "normal: 35 min",
-  parking: "Parking",
-  cars: "cars",
+  tti: "Time to inform",
+  ttiNone: "from detection to every screen",
+  ttiBase: "2026: 15–20 min for one screen graphic",
+  toldIn: (d: string) => `told ${d} after detection`,
   weatherAtSite: "Weather at site",
   raining: (r: number) => `Raining ${r} mm/h`,
   stormKm: (d: number) => `Storm cell ${d} km away`,
@@ -193,8 +206,10 @@ const ro: Str = {
   ofTickets: (n) => `din ${n} de bilete azi`,
   dn39: "DN39 Eforie → festival",
   normal35: "normal: 35 min",
-  parking: "Parcare",
-  cars: "mașini",
+  tti: "Timp de informare",
+  ttiNone: "de la detectare la toate ecranele",
+  ttiBase: "2026: 15–20 min doar grafica de pe ecran",
+  toldIn: (d) => `public informat la ${d} după detectare`,
   weatherAtSite: "Vremea la festival",
   raining: (r) => `Plouă ${r} mm/h`,
   stormKm: (d) => `Furtună la ${d} km`,

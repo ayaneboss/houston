@@ -25,7 +25,7 @@ export const SOCIAL_DRAFTS: Record<string, CardDrafts> = {
   c3: { drafts: [{ kind: "template", id: "rain", vars: { mins: "20", place: "Arena hall" } }] },
   c3b: { drafts: [{ kind: "template", id: "allclear", vars: {} }] },
   c4: { drafts: [{ kind: "template", id: "onstage", vars: { stage: "Main Stage", artist: "NOVA", next: "LUNA RAY", time: "02:00" } }] },
-  c5: { drafts: [{ kind: "template", id: "exit", vars: { zone: "P1", time: "05:30" } }] },
+  c5: { drafts: [{ kind: "template", id: "exit", vars: { gate: "D", time: "05:30" } }] },
 };
 
 export const draftName = (d: Draft) => (d.kind === "statement" ? statementById(d.id)?.name : templateById(d.id)?.name) ?? d.id;

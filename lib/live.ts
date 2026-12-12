@@ -46,10 +46,10 @@ export function wallContent(s: HoustonState, minutes: number): WallContent {
 }
 
 export type PlanStage =
-  | { stage: "leave"; leave_at: string; parking: string; gate: string }
-  | { stage: "enroute"; parking: string; gate: string; eta: number }
+  | { stage: "leave"; leave_at: string; gate: string; eta: number }
+  | { stage: "enroute"; gate: string; eta: number }
   | { stage: "rain" }
-  | { stage: "onsite"; headliner: Slot | null; next: Slot | null; parking: string }
+  | { stage: "onsite"; headliner: Slot | null; next: Slot | null; gate: string }
   | { stage: "exit_wait"; zone: string; at: string }
   | { stage: "exit_go"; zone: string };
 
@@ -60,20 +60,20 @@ export function planFor(s: HoustonState, minutes: number): PlanStage | null {
   const scenario = getScenario(s.scenario);
   const v = scenario.visitor;
   if (approved(s, "c5")) {
-    const wave = scenario.exit_waves.find((w) => w.zone === v.parking);
+    const wave = scenario.exit_waves.find((w) => w.zone === v.gate);
     if (wave && minutes < toMinutes(wave.at)) return { stage: "exit_wait", zone: wave.zone, at: wave.at };
-    return { stage: "exit_go", zone: v.parking };
+    return { stage: "exit_go", zone: v.gate };
   }
   if (!approved(s, "c1")) return null;
   const leave = toMinutes(v.leave_at);
   const arrive = leave + v.travel_min;
-  if (minutes < leave) return { stage: "leave", leave_at: v.leave_at, parking: v.parking, gate: v.gate };
-  if (minutes < arrive) return { stage: "enroute", parking: v.parking, gate: v.gate, eta: arrive };
+  if (minutes < leave) return { stage: "leave", leave_at: v.leave_at, gate: v.gate, eta: arrive };
+  if (minutes < arrive) return { stage: "enroute", gate: v.gate, eta: arrive };
   const rain = s.broadcasts.find((b) => b.card_id === "c3");
   if (rain && !approved(s, "c3b") && minutes - rain.sent_min < 60) return { stage: "rain" };
   const headliner = effectiveLineup(s).find((l) => l.headliner) ?? null;
   const { next } = nowNext(s, minutes);
   // Don't show the headliner twice when they are also the next act.
   const nextOther = next && next.artist !== headliner?.artist ? next : null;
-  return { stage: "onsite", headliner, next: nextOther, parking: v.parking };
+  return { stage: "onsite", headliner, next: nextOther, gate: v.gate };
 }

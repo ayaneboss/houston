@@ -12,14 +12,12 @@ import { Logo } from "@/components/ui";
 type Labels = {
   title: string;
   leave: (origin: string) => string;
-  park: string;
   gate: string;
   enroute: string;
   eta: string;
   rain: string;
   headliner: string;
   next: string;
-  car: string;
   exitWait: string;
   exitGo: string;
   empty: string;
@@ -29,76 +27,66 @@ const L: Record<Lang, Labels> = {
   ro: {
     title: "Planul tău",
     leave: (o) => `Pleacă din ${o}`,
-    park: "Parcare",
     gate: "Poarta",
     enroute: "Pe drum",
     eta: "Sosire",
     rain: "Plouă: adăpostește-te în sala Arena, Berăria sau arcadele Promenadei",
     headliner: "Headliner",
     next: "Urmează",
-    car: "Mașina ta",
     exitWait: "Valul tău de plecare",
-    exitGo: "Zona ta pleacă acum",
+    exitGo: "Poarta ta pleacă acum",
     empty: "Nicio noutate încă. Distracție plăcută!",
   },
   en: {
     title: "Your plan",
     leave: (o) => `Leave ${o}`,
-    park: "Parking",
     gate: "Gate",
     enroute: "On your way",
     eta: "Arrive",
     rain: "Rain: shelter in the Arena hall, Berăria or Promenade arcades",
     headliner: "Headliner",
     next: "Next",
-    car: "Your car",
     exitWait: "Your exit wave",
-    exitGo: "Your zone is leaving now",
+    exitGo: "Your gate is leaving now",
     empty: "No updates yet. Enjoy the show.",
   },
   bg: {
     title: "Твоят план",
     leave: (o) => `Тръгни от ${o}`,
-    park: "Паркинг",
     gate: "Вход",
     enroute: "На път",
     eta: "Пристигане",
     rain: "Дъжд: подслон в зала Arena, Berăria или арките на Променадата",
     headliner: "Хедлайнер",
     next: "Следва",
-    car: "Колата ти",
     exitWait: "Твоята вълна за изход",
-    exitGo: "Твоята зона тръгва сега",
+    exitGo: "Твоят вход тръгва сега",
     empty: "Все още няма новини. Приятно шоу!",
   },
   hu: {
     title: "A terved",
     leave: (o) => `Indulás: ${o}`,
-    park: "Parkoló",
     gate: "Kapu",
     enroute: "Úton vagy",
     eta: "Érkezés",
     rain: "Eső: menj az Arena csarnokba, a Berăriába vagy a sétány árkádjai alá",
     headliner: "Főfellépő",
     next: "Következik",
-    car: "Az autód",
     exitWait: "A kijutási hullámod",
-    exitGo: "A zónád most indul",
+    exitGo: "A kapud most indul",
     empty: "Még nincs újdonság. Jó szórakozást!",
   },
   de: {
     title: "Dein Plan",
     leave: (o) => `Abfahrt ${o}`,
-    park: "Parkplatz",
     gate: "Tor",
     enroute: "Unterwegs",
     eta: "Ankunft",
     rain: "Regen: Schutz in der Arena-Halle, Berăria oder den Promenaden-Arkaden",
     headliner: "Headliner",
     next: "Danach",
-    car: "Dein Auto",
-    exitWait: "Deine Ausfahrt-Welle",
-    exitGo: "Deine Zone fährt jetzt los",
+    exitWait: "Deine Ausgangswelle",
+    exitGo: "Dein Tor geht jetzt los",
     empty: "Noch keine Neuigkeiten. Viel Spaß!",
   },
 };
@@ -184,54 +172,48 @@ function Cell({ label, value }: { label: string; value: string }) {
 }
 
 function PlanCard({ plan, t, origin }: { plan: PlanStage; t: Labels; origin: string }) {
+  const cells: [string, string][] =
+    plan.stage === "leave"
+      ? [[t.leave(origin), plan.leave_at], [t.gate, plan.gate], [t.eta, formatTime(plan.eta)]]
+      : plan.stage === "enroute"
+        ? [[t.enroute, formatTime(plan.eta)], [t.gate, plan.gate]]
+        : plan.stage === "onsite"
+          ? [
+              ...(plan.headliner ? [[`${t.headliner} ${plan.headliner.artist}`, plan.headliner.time] as [string, string]] : []),
+              ...(plan.next ? [[`${t.next} ${plan.next.artist}`, plan.next.time] as [string, string]] : []),
+              [t.gate, plan.gate] as [string, string],
+            ]
+          : [];
   return (
     <div
       className="rounded-phi-4 border border-white/40 bg-flare/20 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/.4),0_1.5rem_3rem_-1.5rem_rgb(232_164_79/.6)] backdrop-blur-[28px] backdrop-saturate-[1.35]"
       data-stage={plan.stage}
     >
       <div className="text-[11px] font-semibold tracking-[0.2em] text-[#8a5512] uppercase">{t.title}</div>
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        {plan.stage === "leave" && (
-          <>
-            <Cell label={t.leave(origin)} value={plan.leave_at} />
-            <Cell label={t.park} value={plan.parking} />
-            <Cell label={t.gate} value={plan.gate} />
-          </>
-        )}
-        {plan.stage === "enroute" && (
-          <>
-            <Cell label={t.enroute} value={formatTime(plan.eta)} />
-            <Cell label={t.park} value={plan.parking} />
-            <Cell label={t.gate} value={plan.gate} />
-          </>
-        )}
-        {plan.stage === "rain" && (
-          <p className="col-span-3 rounded-phi-3 bg-signal/12 p-3 text-left text-[15px] leading-snug text-[#1f4f78]">
-            {t.rain}
-          </p>
-        )}
-        {plan.stage === "onsite" && (
-          <>
-            {plan.headliner && <Cell label={`${t.headliner} ${plan.headliner.artist}`} value={plan.headliner.time} />}
-            {plan.next && <Cell label={`${t.next} ${plan.next.artist}`} value={plan.next.time} />}
-            <Cell label={t.car} value={plan.parking} />
-          </>
-        )}
-        {plan.stage === "exit_wait" && (
-          <div className="col-span-3">
-            <div className="text-xs text-ink-2">{t.exitWait}</div>
-            <div className="font-display mt-1 text-3xl font-semibold tracking-tight">
-              {plan.zone} · {plan.at}
-            </div>
+      {cells.length > 0 && (
+        <div className="mt-3 grid gap-2 text-center" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
+          {cells.map(([label, value]) => (
+            <Cell key={label} label={label} value={value} />
+          ))}
+        </div>
+      )}
+      {plan.stage === "rain" && <p className="mt-3 rounded-phi-3 bg-signal/12 p-3 text-left text-[15px] leading-snug text-[#1f4f78]">{t.rain}</p>}
+      {plan.stage === "exit_wait" && (
+        <div className="mt-3 text-center">
+          <div className="text-xs text-ink-2">{t.exitWait}</div>
+          <div className="font-display mt-1 text-3xl font-semibold tracking-tight">
+            {t.gate} {plan.zone} · {plan.at}
           </div>
-        )}
-        {plan.stage === "exit_go" && (
-          <div className="col-span-3">
-            <div className="text-xs text-ink-2">{t.exitGo}</div>
-            <div className="font-display mt-1 text-3xl font-semibold tracking-tight text-ok">{plan.zone} →</div>
+        </div>
+      )}
+      {plan.stage === "exit_go" && (
+        <div className="mt-3 text-center">
+          <div className="text-xs text-ink-2">{t.exitGo}</div>
+          <div className="font-display mt-1 text-3xl font-semibold tracking-tight text-ok">
+            {t.gate} {plan.zone} →
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

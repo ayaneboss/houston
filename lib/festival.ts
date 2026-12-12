@@ -89,9 +89,9 @@ export function stages(s: HoustonState, scenarioLineup: { artist: string; time: 
   return [main, ...others];
 }
 
-// ── Crowd, traffic, parking ─────────────────────────────────────────────────
+// ── Crowd and traffic ──────────────────────────────────────────────────────────
 
-/** People on site, in thousands. The exit only drains fast if the zone plan was sent. */
+/** People on site, in thousands. The exit only drains fast if the gate-by-gate plan was sent. */
 export function crowdOnSite(s: HoustonState, m: number) {
   const base = curve(
     [
@@ -133,33 +133,10 @@ export function dn39Minutes(s: HoustonState, m: number) {
     ],
     m,
   );
-  // Arrivals advice (bus 39B, staggered parking) takes the edge off the afternoon jam.
+  // Arrivals advice (leave times, bus 39B) takes the edge off the afternoon jam.
   const c1 = approvedAt(s, "c1");
   if (c1 !== undefined && m > c1 + 15 && m < T("21:00")) v *= 0.82;
   return Math.round(v);
-}
-
-export const PARKING = [
-  { zone: "P1", label: "North", cap: 9000, fill: [["14:00", 35], ["16:00", 80], ["18:00", 100]] },
-  { zone: "P2", label: "DN39 East", cap: 8000, fill: [["14:00", 10], ["17:00", 60], ["19:00", 97]] },
-  { zone: "P3", label: "DN39 South", cap: 10000, fill: [["14:00", 5], ["18:00", 55], ["20:00", 92], ["22:00", 96]] },
-  { zone: "P4", label: "Tuzla overflow", cap: 6000, fill: [["18:00", 0], ["20:00", 40], ["22:00", 78]] },
-] as const;
-
-/** Parking fill in % per zone. With the exit plan each zone drains in its own wave. */
-export function parking(s: HoustonState, m: number, waves: { zone: string; at: string }[]) {
-  const exitPlan = approvedAt(s, "c5") !== undefined;
-  return PARKING.map((p) => {
-    const pts = p.fill.map(([t, v]) => [T(t), v] as [number, number]);
-    let pct = curve(pts, Math.min(m, T("05:30")));
-    if (m > T("05:30")) {
-      const wave = waves.find((w) => w.zone === p.zone);
-      const start = exitPlan && wave ? T(wave.at) : T("05:30");
-      const drain = exitPlan ? 40 : 160; // minutes to empty
-      if (m > start) pct = Math.max(exitPlan ? 4 : 30, pct * (1 - (m - start) / drain));
-    }
-    return { ...p, pct: Math.round(pct) };
-  });
 }
 
 // ── Weather ─────────────────────────────────────────────────────────────────

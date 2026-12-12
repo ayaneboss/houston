@@ -7,10 +7,10 @@ export const SITE = { x0: 20, y0: 20, x1: 880, y1: 580 };
 
 export type GateId = "N" | "W" | "S" | "E";
 export const GATES: Record<GateId, { node: number; name: string; short: string; capacity: number; x: number; y: number }> = {
-  N: { node: 0, name: "North gate · bus & camping", short: "North", capacity: 10, x: 200, y: 20 },
-  W: { node: 1, name: "West gate · train station", short: "West", capacity: 9, x: 20, y: 450 },
-  S: { node: 2, name: "South gate · village", short: "South", capacity: 14, x: 540, y: 580 },
-  E: { node: 3, name: "East gate · beach & hotels", short: "East", capacity: 8, x: 880, y: 500 },
+  N: { node: 0, name: "Gate A · north · buses, cars & camping", short: "A", capacity: 10, x: 200, y: 20 },
+  W: { node: 1, name: "Gate B · west · train station", short: "B", capacity: 9, x: 20, y: 450 },
+  S: { node: 2, name: "Gate C · south · village", short: "C", capacity: 14, x: 540, y: 580 },
+  E: { node: 3, name: "Gate D · east · beach & hotels", short: "D", capacity: 8, x: 880, y: 500 },
 };
 /** capacity = simulated agents per minute (×50 people) */
 
@@ -123,8 +123,8 @@ export type Destination = { id: string; name: string; share: number; gates: Part
 export const DESTINATIONS: Destination[] = [
   { id: "train", name: "Train · Gara Costinești", share: 0.18, gates: { W: 2, S: 8, N: 9 } },
   { id: "bus", name: "Bus 39B · bus station", share: 0.15, gates: { N: 2, W: 8 } },
-  { id: "p1", name: "Car · P1 North", share: 0.15, gates: { N: 4, E: 12 } },
-  { id: "p3", name: "Car · P3 DN39 South", share: 0.14, gates: { S: 4, W: 10 } },
+  { id: "p1", name: "Car · north via DN39", share: 0.15, gates: { N: 4, E: 12 } },
+  { id: "p3", name: "Car · south towards Tuzla", share: 0.14, gates: { S: 4, W: 10 } },
   { id: "village", name: "Walk · Costinești village", share: 0.2, gates: { S: 3, E: 6, W: 9 } },
   { id: "beach", name: "Walk · beach hotels", share: 0.1, gates: { E: 3, S: 7 } },
   { id: "camp", name: "Camping", share: 0.08, gates: { N: 1 } },

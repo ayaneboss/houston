@@ -28,6 +28,8 @@ export type SituationCard = {
   channels: Channel[];
   status: "pending" | "approved";
   detected_at?: string;
+  /** wall-clock ms when Houston raised the card (for the time-to-inform clock) */
+  detected_ms?: number;
 };
 
 export type ScenarioEvent = {
@@ -56,7 +58,6 @@ export type Scenario = {
     name: string;
     origin: string;
     mode: string;
-    parking: string;
     gate: string;
     leave_at: string;
     travel_min: number;
@@ -74,6 +75,9 @@ export type Broadcast = {
   message: Message;
   wall?: Message;
   wall_ttl_min?: number;
+  /** wall-clock ms: card raised, and message out on every channel */
+  detected_ms?: number;
+  sent_ms?: number;
 };
 
 export type Clock = {

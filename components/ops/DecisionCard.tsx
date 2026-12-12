@@ -4,12 +4,12 @@ import { useState } from "react";
 import { dispatch } from "@/lib/store";
 import { LANGS, type Lang, type SituationCard } from "@/lib/types";
 import { Badge } from "@/components/ui";
-import { useT, useUiLang } from "@/lib/i18n";
+import { fmtDur, useT, useUiLang } from "@/lib/i18n";
 import { cardText } from "@/lib/scenarios/ro";
 import { SocialDrafts } from "@/components/ops/SocialDrafts";
 
 /** One situation card: what happened, the options, the 5-language message, and the one button. */
-export function DecisionCard({ card: c, time, minute, sentAt }: { card: SituationCard; time: string; minute: number; sentAt?: string }) {
+export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: SituationCard; time: string; minute: number; sentAt?: string; told?: number }) {
   const t = useT();
   const ui = useUiLang();
   // the message tab follows the dashboard language until someone picks another one
@@ -125,6 +125,7 @@ export function DecisionCard({ card: c, time, minute, sentAt }: { card: Situatio
       {done && sentAt && (
         <p className="mt-2 text-sm text-[#1f6e4a]">
           {t.sentTo(sentAt, c.channels.map((ch) => t.channel[ch]).join(", "))}
+          {told != null && <span className="font-semibold"> · {t.toldIn(fmtDur(told))}</span>}
         </p>
       )}
       {done && internal && <p className="mt-2 text-sm text-[#245f91]">{t.acknowledged}</p>}

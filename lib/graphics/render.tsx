@@ -123,12 +123,6 @@ function Icon({ name, size, color, bg }: { name: IconName; size: number; color: 
         <circle {...f} cx="16.5" cy="18" r="1.8" />
       </>
     ),
-    parking: (
-      <>
-        <rect {...s} x="3.5" y="3.5" width="17" height="17" rx="4" />
-        <path {...s} d="M10 17V7.5h3.2a3 3 0 0 1 0 6H10" />
-      </>
-    ),
   };
   return (
     <div style={{ display: "flex", width: size, height: size, alignItems: "center", justifyContent: "center", borderRadius: size, ...(bg ? { background: bg } : {}) }}>

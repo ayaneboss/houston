@@ -308,7 +308,7 @@ export default function Crowd() {
               <div className="grid grid-cols-2 gap-2">
                 {snap.queues.map((q) => (
                   <div key={q.g} className={`rounded-phi-3 px-3 py-2 ${q.wait > 15 ? "bg-alert/12" : "bg-white/45"}`}>
-                    <p className="text-sm font-semibold">{GATES[q.g].short} gate</p>
+                    <p className="text-sm font-semibold">Gate {GATES[q.g].short}</p>
                     <p className="font-mono text-xs text-ink-2">
                       {q.people.toLocaleString("en")} queuing · {Math.round(q.wait)} min
                     </p>
@@ -378,7 +378,7 @@ export default function Crowd() {
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{NAMES[t.i]}</span>
                     <span className={`block truncate text-[11px] ${selected === t.i ? "text-paper/60" : "text-ink-3"}`}>
-                      {t.state === "gone" ? "out" : t.state === "queue" ? `at ${GATES[t.gate!].short} gate` : t.zone ? ZONES[t.zone].name : "walking"}
+                      {t.state === "gone" ? "out" : t.state === "queue" ? `at Gate ${GATES[t.gate!].short}` : t.zone ? ZONES[t.zone].name : "walking"}
                     </span>
                   </span>
                 </button>

@@ -31,17 +31,17 @@ function describePlan(p: PlanStage | null): string {
   if (!p) return "(none)";
   switch (p.stage) {
     case "leave":
-      return `leave ${p.leave_at} · ${p.parking} · gate ${p.gate}`;
+      return `leave ${p.leave_at} · gate ${p.gate} · arrive ${formatTime(p.eta)}`;
     case "enroute":
-      return `on your way · arrive ${formatTime(p.eta)} · ${p.parking} · gate ${p.gate}`;
+      return `on your way · arrive ${formatTime(p.eta)} · gate ${p.gate}`;
     case "rain":
       return "rain: shelter in Arena hall / Berăria / arcades";
     case "onsite":
-      return `headliner ${p.headliner?.artist} ${p.headliner?.time} · next ${p.next ? `${p.next.artist} ${p.next.time}` : "—"} · car ${p.parking}`;
+      return `headliner ${p.headliner?.artist} ${p.headliner?.time} · next ${p.next ? `${p.next.artist} ${p.next.time}` : "—"} · gate ${p.gate}`;
     case "exit_wait":
-      return `exit wave ${p.zone} ${p.at}`;
+      return `exit wave gate ${p.zone} ${p.at}`;
     case "exit_go":
-      return `zone ${p.zone} leaving now`;
+      return `gate ${p.zone} leaving now`;
   }
 }
 

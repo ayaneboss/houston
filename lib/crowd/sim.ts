@@ -444,7 +444,7 @@ function startExit(w: World) {
       a.gate = best;
       if (a.phone) {
         const hh = 5 * 60 + 30 + Math.round(a.leaveAt / 60);
-        a.note = `Your exit: ${GATES[best].short} gate, leave at ${String(Math.floor(hh / 60)).padStart(2, "0")}:${String(hh % 60).padStart(2, "0")}. ${d.name}.`;
+        a.note = `Your exit: Gate ${GATES[best].short}, leave at ${String(Math.floor(hh / 60)).padStart(2, "0")}:${String(hh % 60).padStart(2, "0")}. ${d.name}.`;
       }
     } else {
       a.leaveAt = w.rng() * 6 * 60;
@@ -669,7 +669,7 @@ export function step(w: World, dt: number) {
         worstWaitMin: Math.round(w.worstWait[worstGate]),
         worstGate,
       };
-      push(w, `Site empty after ${Math.round(t / 60)} min. Worst gate wait: ${Math.round(w.worstWait[worstGate])} min (${GATES[worstGate].short}).`, "ok");
+      push(w, `Site empty after ${Math.round(t / 60)} min. Worst gate wait: ${Math.round(w.worstWait[worstGate])} min (Gate ${GATES[worstGate].short}).`, "ok");
     }
   }
 

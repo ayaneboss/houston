@@ -9,7 +9,7 @@ const CARDS: Record<string, CardText> = {
   c1: {
     title: "Sosiri: DN39 e blocat dinspre nord",
     what_happened: "Timpul de drum pe DN39 dinspre Eforie e dublu față de normal. 41.200 de posesori de bilete vin din Eforie sau Constanța.",
-    options: ["Trimite fiecăruia ora de plecare, parcarea și poarta, după localitate", "Suplimentează autobuzele 39B din Eforie Nord", "Nu face nimic"],
+    options: ["Trimite fiecăruia ora de plecare și poarta potrivită, după localitate", "Suplimentează autobuzele 39B din Eforie Nord", "Nu face nimic"],
   },
   c0: {
     title: "Atenție: avionul headlinerului n-a decolat",
@@ -45,7 +45,7 @@ const CARDS: Record<string, CardText> = {
   c5: {
     title: "Ieșire: toată lumea e pe cale să plece deodată",
     what_happened: "Ultimul set s-a terminat. În 2026 toată lumea a plecat în același timp, iar stațiunea a fost blocată de la 06:00 la 08:00.",
-    options: ["Eliberează parcările în valuri de 15 min + credit de băutură la vendori", "Deschide toate zonele deodată"],
+    options: ["Eliberează porțile pe rând, în valuri de 15 min + credit de băutură la vendori", "Deschide toate porțile deodată"],
   },
 };
 
@@ -58,7 +58,7 @@ const EVENTS: Record<string, string> = {
   e5: "NOVA a aterizat la Constanța (CND). Convoiul ajunge la 23:50",
   e5b: "Furtuna a trecut. Radar liber pentru următoarele 2 ore",
   e6: "NOVA e pe scenă",
-  e7: "Ultimul set s-a terminat. 118.000 de oameni încă la festival, 31.000 de mașini în P1–P4",
+  e7: "Ultimul set s-a terminat. 118.000 de oameni încă la festival",
 };
 
 const PLACES: Record<string, string> = { Bucharest: "București", Vienna: "Viena", "Milan Linate": "Milano Linate", "OTP airport": "aeroportul OTP" };

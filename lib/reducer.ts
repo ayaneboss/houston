@@ -56,7 +56,7 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
           cards = cards.map((c) => (c.id === event.confirms ? { ...c, artist_ok: true } : c));
         }
         if (card && !cards.some((c) => c.id === card.id)) {
-          cards = [...cards, { ...card, status: "pending", artist_ok: false, detected_at: event.t }];
+          cards = [...cards, { ...card, status: "pending", artist_ok: false, detected_at: event.t, detected_ms: nowMs }];
           // Give the presenter time to talk: stop the clock on a new high-severity card.
           if (state.autoPause && !action.silent && card.severity === "high" && clock.running) {
             clock = {
@@ -94,6 +94,8 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
                   message: card.message,
                   wall: card.wall,
                   wall_ttl_min: card.wall_ttl_min,
+                  detected_ms: card.detected_ms,
+                  sent_ms: action.nowMs,
                 },
               ]
             : state.broadcasts;

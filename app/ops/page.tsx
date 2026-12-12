@@ -8,7 +8,7 @@ import { useScenarioDriver } from "@/lib/player";
 import { getScenario } from "@/lib/scenarios";
 import { useNow } from "@/lib/useNow";
 import { FESTIVAL } from "@/lib/festival";
-import { setUiLang, useT, useUiLang, type UiLang } from "@/lib/i18n";
+import { informedMs, setUiLang, useT, useUiLang, type UiLang } from "@/lib/i18n";
 import { Badge, Eyebrow, Logo } from "@/components/ui";
 import { DecisionCard } from "@/components/ops/DecisionCard";
 import { Arrivals } from "@/components/ops/Arrivals";
@@ -85,7 +85,7 @@ export default function Ops() {
         </div>
       </header>
 
-      <KeyNumbers s={s} minutes={minutes} scenario={scenario} />
+      <KeyNumbers s={s} minutes={minutes} />
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
         <div className="flex flex-col gap-4 xl:col-span-5">
@@ -104,6 +104,7 @@ export default function Ops() {
                   time={time}
                   minute={Math.floor(minutes)}
                   sentAt={s.broadcasts.find((b) => b.card_id === c.id)?.sent_at}
+                  told={informedMs(s.broadcasts.find((b) => b.card_id === c.id))}
                 />
               ))}
             </div>

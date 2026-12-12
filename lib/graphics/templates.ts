@@ -8,7 +8,7 @@ export type Level = "info" | "advisory" | "warning" | "critical";
 export type Brand = "bp" | "nibiru";
 export type IconName =
   | "rain" | "bolt" | "sun" | "wind" | "check" | "music" | "clock" | "arrow" | "pause"
-  | "crowd" | "cross" | "exit" | "signal" | "gate" | "car" | "parking";
+  | "crowd" | "cross" | "exit" | "signal" | "gate" | "car";
 
 type Copy = { kicker: string; head: string; body: string; action: string };
 export type Template = {
@@ -274,34 +274,19 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    id: "parking",
-    group: "Getting here & home",
-    name: "Car park full",
-    level: "advisory",
-    icon: "parking",
-    vars: { zone: "P1", alt: "P3" },
-    copy: {
-      en: { kicker: "Parking", head: "{zone} is full", body: "Drive on to {alt}. A free shuttle runs to the gates every 10 min.", action: "Go to {alt}" },
-      ro: { kicker: "Parcare", head: "{zone} e plină", body: "Mergi mai departe la {alt}. Navetă gratuită spre porți la fiecare 10 min.", action: "Mergi la {alt}" },
-      bg: { kicker: "Паркинг", head: "{zone} е пълен", body: "Продължете към {alt}. Безплатна совалка до входовете на всеки 10 мин.", action: "Към {alt}" },
-      hu: { kicker: "Parkolás", head: "{zone} megtelt", body: "Hajts tovább ide: {alt}. Ingyenes transzfer a kapukhoz 10 percenként.", action: "Irány: {alt}" },
-      de: { kicker: "Parken", head: "{zone} ist voll", body: "Fahr weiter zu {alt}. Gratis-Shuttle zu den Toren alle 10 Min.", action: "Weiter zu {alt}" },
-    },
-  },
-  {
     id: "exit",
     group: "Getting here & home",
-    name: "Exit by zone",
+    name: "Exit by gate",
     level: "info",
     icon: "exit",
     card: "c5",
-    vars: { zone: "P1", time: "05:30" },
+    vars: { gate: "D", time: "05:30" },
     copy: {
-      en: { kicker: "Going home", head: "Exit by zone", body: "Leave when your zone shows. Shuttles every 5 min until 08:00.", action: "{zone} leaves at {time}" },
-      ro: { kicker: "Spre casă", head: "Ieșire pe zone", body: "Pleacă atunci când apare zona ta. Navete la 5 min până la 08:00.", action: "{zone} pleacă la {time}" },
-      bg: { kicker: "Към дома", head: "Излизане по зони", body: "Тръгнете, когато се покаже вашата зона. Совалки на 5 мин до 08:00.", action: "{zone} тръгва в {time}" },
-      hu: { kicker: "Hazaút", head: "Kijutás zónánként", body: "Akkor indulj, amikor a zónád megjelenik. Transzfer 5 percenként 08:00-ig.", action: "{zone}: indulás {time}" },
-      de: { kicker: "Heimweg", head: "Ausgang nach Zonen", body: "Geh los, wenn deine Zone erscheint. Shuttles alle 5 Min. bis 08:00.", action: "{zone} geht um {time}" },
+      en: { kicker: "Going home", head: "Exit by gate", body: "Leave when your gate shows. Buses every 10 min from Gate A until 08:00.", action: "Gate {gate}: {time}" },
+      ro: { kicker: "Spre casă", head: "Ieșire pe porți", body: "Pleacă atunci când apare poarta ta. Autobuze la 10 min de la Poarta A până la 08:00.", action: "Poarta {gate}: {time}" },
+      bg: { kicker: "Към дома", head: "Излизане по входове", body: "Тръгнете, когато се покаже вашият вход. Автобуси на 10 мин от Вход A до 08:00.", action: "Вход {gate}: {time}" },
+      hu: { kicker: "Hazaút", head: "Kijutás kapunként", body: "Akkor indulj, amikor a kapud megjelenik. Busz 10 percenként az A kaputól 08:00-ig.", action: "{gate} kapu: {time}" },
+      de: { kicker: "Heimweg", head: "Ausgang nach Toren", body: "Geh los, wenn dein Tor erscheint. Busse alle 10 Min. ab Tor A bis 08:00.", action: "Tor {gate}: {time}" },
     },
   },
 ];
