@@ -1,0 +1,176 @@
+{
+  "id": "beach-please-2027",
+  "title": "Beach, Please! 2027 · Saturday · 155,000 people",
+  "fictional": true,
+  "start": "15:50",
+  "end": "06:30",
+  "lineup": [
+    { "time": "19:30", "artist": "KAIRA", "stage": "Main Stage" },
+    { "time": "21:00", "artist": "VORTEX BOYS", "stage": "Main Stage" },
+    { "time": "23:00", "artist": "NOVA", "stage": "Main Stage", "headliner": true },
+    { "time": "00:30", "artist": "ECHO 9", "stage": "Main Stage" },
+    { "time": "02:00", "artist": "LUNA RAY", "stage": "Main Stage" },
+    { "time": "03:30", "artist": "DJ ORBIT", "stage": "Main Stage", "ends": "05:30" }
+  ],
+  "visitor": {
+    "name": "You",
+    "origin": "Eforie Nord",
+    "mode": "car",
+    "parking": "P3",
+    "gate": "B",
+    "leave_at": "17:40",
+    "bus_alternative": "39B from Eforie Nord, every 15 min"
+  },
+  "exit_waves": [
+    { "zone": "P1", "label": "P1 North · Costinești", "at": "05:30" },
+    { "zone": "P2", "label": "P2 DN39 East", "at": "05:45" },
+    { "zone": "P3", "label": "P3 DN39 South", "at": "06:00" },
+    { "zone": "P4", "label": "P4 Tuzla overflow", "at": "06:15" }
+  ],
+  "events": [
+    {
+      "id": "e1",
+      "t": "16:00",
+      "type": "traffic",
+      "title": "DN39 from Eforie at 2× normal travel time (~70 min)",
+      "data": { "normal_min": 35, "now_min": 70, "tickets_from_eforie_constanta": 41200 },
+      "card": {
+        "id": "c1",
+        "severity": "medium",
+        "title": "Arrivals: DN39 is jammed from the north",
+        "what_happened": "DN39 travel time from Eforie is double normal. 41,200 ticket holders are coming from Eforie or Constanța.",
+        "options": [
+          { "label": "Send personal leave times, parking and gate by origin", "recommended": true },
+          { "label": "Add extra 39B buses from Eforie Nord" },
+          { "label": "Do nothing" }
+        ],
+        "needs_artist_ok": false,
+        "channels": ["push", "bot"],
+        "message": {
+          "ro": "Vii cu mașina din Eforie sau Constanța? DN39 merge greu în seara asta (cam 70 de minute). Pleacă până la 17:40, parchează în P3 și intră pe Poarta B. Sau ia autobuzul 39B din Eforie Nord, la fiecare 15 minute.",
+          "en": "Driving from Eforie or Constanța? DN39 is slow tonight (about 70 min). Leave by 17:40, park in P3 and enter through Gate B. Or take bus 39B from Eforie Nord, every 15 min.",
+          "bg": "Пътувате с кола от Ефорие или Констанца? Пътят DN39 е натоварен тази вечер (около 70 мин). Тръгнете до 17:40, паркирайте в P3 и влезте през Вход B. Или вземете автобус 39B от Ефорие Норд, на всеки 15 мин.",
+          "hu": "Autóval jössz Eforie-ból vagy Konstancából? A DN39 ma este lassú (kb. 70 perc). Indulj el 17:40-ig, parkolj a P3-ban, és a B kapun gyere be. Vagy szállj fel a 39B buszra Eforie Nordban, 15 percenként jár.",
+          "de": "Mit dem Auto aus Eforie oder Constanța? Die DN39 ist heute Abend langsam (ca. 70 Min.). Fahr bis 17:40 los, park auf P3 und komm durch Tor B. Oder nimm den Bus 39B ab Eforie Nord, alle 15 Min."
+        }
+      }
+    },
+    {
+      "id": "e2",
+      "t": "20:15",
+      "type": "flight",
+      "title": "NOVA's jet still on the ground in Milan, 75 min late",
+      "data": { "planned_takeoff": "19:00", "new_landing": "23:05", "set_time": "23:00", "from": "Milan Linate" },
+      "card": {
+        "id": "c2",
+        "severity": "high",
+        "title": "Headliner will land after their set time",
+        "what_happened": "NOVA's jet is still on the ground in Milan, 75 min after planned take-off. New landing at Constanța 23:05; set planned 23:00.",
+        "options": [
+          { "label": "Swap with the 00:30 act (ECHO 9)", "recommended": true },
+          { "label": "Push all sets 60 min" },
+          { "label": "Wait and see" }
+        ],
+        "needs_artist_ok": true,
+        "channels": ["wall", "push", "stories", "bot"],
+        "message": {
+          "ro": "Schimbare de program pe Main Stage: ECHO 9 cântă acum la 23:00, iar NOVA la 00:30. Același show, altă ordine.",
+          "en": "Schedule change on the Main Stage: ECHO 9 now plays at 23:00 and NOVA at 00:30. Same show, new order.",
+          "bg": "Промяна в програмата на Main Stage: ECHO 9 свири в 23:00, а NOVA в 00:30. Същото шоу, нов ред.",
+          "hu": "Programváltozás a Main Stage-en: az ECHO 9 most 23:00-kor, a NOVA pedig 00:30-kor lép fel. Ugyanaz a show, új sorrend.",
+          "de": "Programmänderung auf der Main Stage: ECHO 9 spielt jetzt um 23:00, NOVA um 00:30. Gleiche Show, neue Reihenfolge."
+        }
+      }
+    },
+    {
+      "id": "e3",
+      "t": "20:20",
+      "type": "schedule",
+      "title": "NOVA's team confirms the swap",
+      "confirms": "c2"
+    },
+    {
+      "id": "e4",
+      "t": "22:40",
+      "type": "weather",
+      "title": "Rain radar: storm cell 20 min away, moving south-east",
+      "data": { "eta_min": 20, "intensity": "heavy" },
+      "card": {
+        "id": "c3",
+        "severity": "high",
+        "title": "Storm in 20 minutes over the site",
+        "what_happened": "A storm cell is 20 minutes away. Terraces are rated for about 300 people each; in 2026 rain sent crowds onto them and security had to clear them.",
+        "options": [
+          { "label": "Open covered areas, push shelter map, alert security", "recommended": true },
+          { "label": "Pause the Main Stage" },
+          { "label": "Monitor only" }
+        ],
+        "needs_artist_ok": false,
+        "security_note": "Security: cap each terrace at 300. Open NIBIRU Arena hall and the Promenade arcades. 40 extra staff to the arcades.",
+        "channels": ["wall", "push", "bot"],
+        "message": {
+          "ro": "Plouă în aproximativ 20 de minute. Zonele acoperite sunt deschise acum: sala NIBIRU Arena, Berăria NIBIRU și arcadele de pe Promenadă. Pe terase intră maximum 300 de persoane, te rugăm să urmezi indicațiile staff-ului.",
+          "en": "Rain in about 20 minutes. Covered areas are open now: NIBIRU Arena hall, Berăria NIBIRU and the Promenade arcades. Terraces take 300 people max, so please follow staff directions.",
+          "bg": "Дъжд след около 20 минути. Покритите зони вече са отворени: залата на NIBIRU Arena, Berăria NIBIRU и арките на Променадата. Терасите събират до 300 души, моля, следвайте указанията на персонала.",
+          "hu": "Körülbelül 20 perc múlva eső várható. A fedett helyek már nyitva vannak: NIBIRU Arena csarnok, Berăria NIBIRU és a sétány árkádjai. A teraszokon legfeljebb 300 ember fér el, kérjük, kövesd a személyzet utasításait.",
+          "de": "In etwa 20 Minuten regnet es. Überdachte Bereiche sind jetzt offen: NIBIRU-Arena-Halle, Berăria NIBIRU und die Arkaden an der Promenade. Die Terrassen fassen max. 300 Personen, bitte folgt dem Personal."
+        }
+      }
+    },
+    {
+      "id": "e5",
+      "t": "23:05",
+      "type": "flight",
+      "title": "NOVA landed at Constanța (CND). Convoy ETA 23:50",
+      "data": { "landed": "23:05", "eta_site": "23:50" }
+    },
+    {
+      "id": "e6",
+      "t": "00:30",
+      "type": "schedule",
+      "title": "NOVA on stage",
+      "card": {
+        "id": "c4",
+        "severity": "low",
+        "title": "Headliner is on stage",
+        "what_happened": "NOVA started on time in the new 00:30 slot.",
+        "options": [{ "label": "Confirm on wall and push", "recommended": true }],
+        "needs_artist_ok": false,
+        "channels": ["wall", "push", "bot"],
+        "message": {
+          "ro": "NOVA e live pe Main Stage chiar acum.",
+          "en": "NOVA is live on the Main Stage right now.",
+          "bg": "NOVA е на живо на Main Stage в момента.",
+          "hu": "A NOVA most lép fel élőben a Main Stage-en.",
+          "de": "NOVA ist jetzt live auf der Main Stage."
+        }
+      }
+    },
+    {
+      "id": "e7",
+      "t": "05:30",
+      "type": "crowd",
+      "title": "Last set ends. 118,000 still on site, 31,000 cars in P1–P4",
+      "data": { "on_site": 118000, "cars": 31000 },
+      "card": {
+        "id": "c5",
+        "severity": "high",
+        "title": "Exit: everyone is about to leave at once",
+        "what_happened": "The last set has ended. In 2026 everyone left together and the resort jammed from 06:00 to 08:00.",
+        "options": [
+          { "label": "Release parking in 15-min waves + vendor drink credit", "recommended": true },
+          { "label": "Open all zones at once" }
+        ],
+        "needs_artist_ok": false,
+        "channels": ["wall", "push", "stories", "bot"],
+        "message": {
+          "ro": "Mulțumim pentru noaptea asta! Pleacă pe zone de parcare ca să eviți aglomerația: P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15. Autobuze la fiecare 10 minute de la Poarta A. Mai rămâi puțin? Băutură gratuită pe Promenadă până la 06:00 cu codul STAY30.",
+          "en": "Thanks for tonight! Leave by parking zone to skip the jam: P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15. Buses every 10 min from Gate A. Staying a bit? Free drink on the Promenade until 06:00 with code STAY30.",
+          "bg": "Благодарим за тази нощ! Тръгвайте по зони на паркинга, за да избегнете задръстването: P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15. Автобуси на всеки 10 мин от Вход A. Оставате още малко? Безплатна напитка на Променадата до 06:00 с код STAY30.",
+          "hu": "Köszönjük az estét! Parkolózónánként indulj, hogy elkerüld a dugót: P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15. Buszok 10 percenként az A kaputól. Maradnál még egy kicsit? Ingyen ital a sétányon 06:00-ig a STAY30 kóddal.",
+          "de": "Danke für heute Nacht! Fahrt nach Parkzone los, um den Stau zu vermeiden: P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15. Busse alle 10 Min. ab Tor A. Bleibst du noch? Gratis-Drink an der Promenade bis 06:00 mit dem Code STAY30."
+        }
+      }
+    }
+  ]
+}

@@ -1,51 +1,91 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { initialState, reduce } from "./reducer";
 import type { Action, HoustonState } from "./types";
 
 /**
  * Shared live state for /ops, /wall and /phone.
  *
- * Transport today: BroadcastChannel + localStorage, so every tab in one browser stays
- * in sync and a freshly opened tab starts from the current state. This is the plan's
- * "single laptop" fallback. A Supabase Realtime transport slots in behind the same
- * dispatch/subscribe API so that phones in the jury's hands update too.
+ * - With NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY set: one row in
+ *   `houston_state` is the source of truth and Supabase Realtime pushes every change to
+ *   every device (the jury's phones).
+ * - Without them: BroadcastChannel + localStorage keep tabs of one browser in sync
+ *   (offline fallback if venue Wi-Fi dies).
+ * Both run the same reducer, so the screens can't disagree.
  */
 
-const KEY = "houston:state:v1";
-const CHANNEL = "houston";
+const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const TABLE = "houston_state";
+const KEY = "houston:state:v2";
+
+export type Transport = "supabase" | "tabs";
+export type SyncStatus = { transport: Transport; connected: boolean; room: string };
 
 let state: HoustonState | null = null;
 let channel: BroadcastChannel | null = null;
+let sb: SupabaseClient | null = null;
+let status: SyncStatus = { transport: SB_URL && SB_KEY ? "supabase" : "tabs", connected: false, room: "main" };
 const listeners = new Set<() => void>();
 const SERVER_SNAPSHOT = initialState();
+const SERVER_STATUS: SyncStatus = { ...status };
 
-function load(): HoustonState {
+const notify = () => listeners.forEach((l) => l());
+
+function accept(incoming: HoustonState | null | undefined) {
+  if (!incoming || typeof incoming.version !== "number") return;
+  if (state && incoming.version < state.version) return;
+  state = incoming;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as HoustonState;
+    localStorage.setItem(KEY, JSON.stringify(state));
   } catch {}
-  return initialState();
+  notify();
+}
+
+function roomFromUrl() {
+  const r = new URLSearchParams(window.location.search).get("room");
+  return r && /^[a-z0-9-]{1,32}$/i.test(r) ? r : "main";
 }
 
 function init() {
   if (state || typeof window === "undefined") return;
-  state = load();
-  channel = new BroadcastChannel(CHANNEL);
-  channel.onmessage = (e: MessageEvent<HoustonState>) => {
-    if (!state || e.data.version >= state.version) {
-      state = e.data;
-      listeners.forEach((l) => l());
-    }
-  };
-  // Another tab wrote while this one was in the background.
+  try {
+    const raw = localStorage.getItem(KEY);
+    state = raw ? (JSON.parse(raw) as HoustonState) : initialState();
+  } catch {
+    state = initialState();
+  }
+
+  channel = new BroadcastChannel("houston");
+  channel.onmessage = (e: MessageEvent<HoustonState>) => accept(e.data);
   window.addEventListener("storage", (e) => {
-    if (e.key === KEY && e.newValue) {
-      state = JSON.parse(e.newValue);
-      listeners.forEach((l) => l());
-    }
+    if (e.key === KEY && e.newValue) accept(JSON.parse(e.newValue));
   });
+
+  if (status.transport === "supabase") {
+    const room = roomFromUrl();
+    status = { ...status, room };
+    sb = createClient(SB_URL!, SB_KEY!, { realtime: { params: { eventsPerSecond: 20 } } });
+    sb.from(TABLE)
+      .select("state")
+      .eq("id", room)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.state) accept(data.state as HoustonState);
+      });
+    sb.channel(`houston-${room}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: TABLE, filter: `id=eq.${room}` }, (p) =>
+        accept((p.new as { state?: HoustonState }).state),
+      )
+      .subscribe((s) => {
+        status = { ...status, connected: s === "SUBSCRIBED" };
+        notify();
+      });
+  } else {
+    status = { ...status, connected: true };
+  }
 }
 
 export function dispatch(action: Action) {
@@ -54,9 +94,18 @@ export function dispatch(action: Action) {
   const next = reduce(state, action);
   if (next === state) return;
   state = next;
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {}
   channel?.postMessage(state);
-  listeners.forEach((l) => l());
+  notify();
+  if (sb) {
+    sb.from(TABLE)
+      .upsert({ id: status.room, state: next, updated_at: new Date().toISOString() })
+      .then(({ error }) => {
+        if (error) console.error("Houston sync failed", error.message);
+      });
+  }
 }
 
 function subscribe(cb: () => void) {
@@ -73,5 +122,13 @@ export function useHouston(): HoustonState {
       return state ?? SERVER_SNAPSHOT;
     },
     () => SERVER_SNAPSHOT,
+  );
+}
+
+export function useSyncStatus(): SyncStatus {
+  return useSyncExternalStore(
+    subscribe,
+    () => status,
+    () => SERVER_STATUS,
   );
 }

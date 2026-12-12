@@ -5,11 +5,11 @@ import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { useNow } from "@/lib/useNow";
 import { LANGS } from "@/lib/types";
 
-// The LED wall cycles the latest message through all five languages.
+// The LED wall shows the latest wall message, cycling through all five languages.
 export default function Wall() {
   const s = useHouston();
   const now = useNow(1000);
-  const latest = s.broadcasts.at(-1);
+  const latest = s.broadcasts.filter((b) => b.channels.includes("wall")).at(-1);
   const lang = LANGS[Math.floor(now / 4000) % LANGS.length];
 
   return (
@@ -22,11 +22,18 @@ export default function Wall() {
         {latest ? (
           <div key={latest.card_id + lang}>
             <p className="font-mono text-lg tracking-[0.4em] text-orange-400">{lang.toUpperCase()}</p>
-            <p className="mt-6 max-w-5xl text-5xl font-bold leading-tight md:text-7xl">{latest.message[lang]}</p>
+            <p className="mt-6 max-w-5xl text-4xl leading-tight font-bold md:text-6xl">{latest.message[lang]}</p>
           </div>
         ) : (
           <p className="text-6xl font-bold tracking-tight text-zinc-800">BEACH, PLEASE! 2027</p>
         )}
+      </div>
+      <div className="flex justify-center gap-3 font-mono text-xs text-zinc-600">
+        {LANGS.map((l) => (
+          <span key={l} className={l === lang && latest ? "text-orange-400" : ""}>
+            {l.toUpperCase()}
+          </span>
+        ))}
       </div>
     </main>
   );
