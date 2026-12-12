@@ -49,7 +49,7 @@
 22:38  WALL    NOW VORTEX BOYS · NEXT ECHO 9 23:00
 22:38  PLAN    headliner NOVA 00:30 · next ECHO 9 23:00 · car P3
 22:39…  (quiet)
-22:40  SIGNAL  [weather] Rain radar: storm cell 20 min away, moving south-east
+22:40  SIGNAL  [weather] Rain radar: storm cell 20 min away, moving in from the west-south-west
 22:40    CARD  c3 (high) "Storm in 20 minutes over the site"
 22:40    CLOCK auto-paused for c3
 22:40  APPROVE c3 · 0 min after detection
@@ -633,7 +633,7 @@
 22:37  ·
 22:38  ·
 22:39  ·
-22:40  SIGNAL  [weather] Rain radar: storm cell 20 min away, moving south-east
+22:40  SIGNAL  [weather] Rain radar: storm cell 20 min away, moving in from the west-south-west
 22:40    CARD  c3 (high) "Storm in 20 minutes over the site"
 22:40    CLOCK auto-paused for c3
 22:40  APPROVE c3 · 0 min after detection
