@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useHouston } from "@/lib/store";
+import { useReachReport } from "@/lib/reach";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { planFor, type PlanStage } from "@/lib/live";
 import { getScenario } from "@/lib/scenarios";
@@ -9,6 +10,8 @@ import { useNow } from "@/lib/useNow";
 import { LANGS, type Lang } from "@/lib/types";
 import { Logo } from "@/components/ui";
 import { allArtists, answer, ASK_UI, CHIPS, understand, type Asked } from "@/lib/ask";
+import { isCritical } from "@/lib/graphics/compose";
+import type { Broadcast, HoustonState } from "@/lib/types";
 
 type Labels = {
   title: string;
@@ -23,6 +26,8 @@ type Labels = {
   exitGo: string;
   empty: string;
   withdrawn: string;
+  important: string;
+  safety: string;
 };
 
 const L: Record<Lang, Labels> = {
@@ -39,6 +44,8 @@ const L: Record<Lang, Labels> = {
     exitGo: "Poarta ta pleacă acum",
     empty: "Nicio noutate încă. Distracție plăcută!",
     withdrawn: "Retras de organizatori",
+    important: "Important",
+    safety: "Alertă de siguranță",
   },
   en: {
     title: "Your plan",
@@ -53,6 +60,8 @@ const L: Record<Lang, Labels> = {
     exitGo: "Your gate is leaving now",
     empty: "No updates yet. Enjoy the show.",
     withdrawn: "Withdrawn by the organisers",
+    important: "Important",
+    safety: "Safety alert",
   },
   bg: {
     title: "Твоят план",
@@ -67,6 +76,8 @@ const L: Record<Lang, Labels> = {
     exitGo: "Твоят вход тръгва сега",
     empty: "Все още няма новини. Приятно шоу!",
     withdrawn: "Оттеглено от организаторите",
+    important: "Важно",
+    safety: "Сигнал за безопасност",
   },
   hu: {
     title: "A terved",
@@ -81,6 +92,8 @@ const L: Record<Lang, Labels> = {
     exitGo: "A kapud most indul",
     empty: "Még nincs újdonság. Jó szórakozást!",
     withdrawn: "A szervezők visszavonták",
+    important: "Fontos",
+    safety: "Biztonsági riasztás",
   },
   de: {
     title: "Dein Plan",
@@ -95,6 +108,8 @@ const L: Record<Lang, Labels> = {
     exitGo: "Dein Tor geht jetzt los",
     empty: "Noch keine Neuigkeiten. Viel Spaß!",
     withdrawn: "Von den Veranstaltern zurückgezogen",
+    important: "Wichtig",
+    safety: "Sicherheitswarnung",
   },
 };
 
@@ -127,12 +142,16 @@ function setPhoneLang(l: Lang) {
 
 export default function Phone() {
   const s = useHouston();
+  useReachReport("phone", s.broadcasts);
   const now = useNow(500);
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "en" as Lang);
   const minutes = scenarioMinutes(s.clock, now || s.clock.anchorMs);
   const plan = planFor(s, minutes);
   const origin = getScenario(s.scenario).visitor.origin;
   const pushes = s.broadcasts.filter((b) => b.channels.includes("push"));
+  // newest first, with any safety alert still in force pinned on top
+  const shown = [...pushes].reverse().sort((a, b) => Number(level(s, b) === "safety" && !b.withdrawn_ms) - Number(level(s, a) === "safety" && !a.withdrawn_ms));
+  useBuzz(s, pushes);
   const [draft, setDraft] = useState("");
   const [asked, setAsked] = useState<Asked | null>(null);
   const artists = useMemo(() => allArtists(s), [s]);
@@ -197,19 +216,43 @@ export default function Phone() {
             )}
             {plan && <PlanCard plan={plan} t={L[lang]} origin={origin} />}
             {pushes.length === 0 && <p className="mt-10 text-center text-sm text-ink-3">{L[lang].empty}</p>}
-            {[...pushes].reverse().map((b) => (
-              <div key={b.card_id} className={`glass rise rounded-phi-4 p-4 ${b.withdrawn_ms ? "opacity-60" : ""}`}>
-                <div className="flex items-center justify-between text-[11px] font-semibold tracking-wide text-ink-3">
-                  <span className="inline-flex items-center gap-2">
-                    <Logo variant="icon" className="h-3.5" />
-                    HOUSTON · LIVE
-                  </span>
-                  <span className="font-mono">{b.sent_at}</span>
+            {shown.map((b) => {
+              const lv = b.withdrawn_ms ? "normal" : level(s, b);
+              const safety = lv === "safety";
+              return (
+                <div
+                  key={b.card_id}
+                  className={`rise rounded-phi-4 p-4 ${
+                    safety
+                      ? "bg-gradient-to-br from-[#ff453a] to-[#c4170f] text-white shadow-[0_1.5rem_3rem_-1.5rem_rgb(196_23_15/.8)]"
+                      : lv === "important"
+                        ? "glass relative overflow-hidden pl-5"
+                        : "glass"
+                  } ${b.withdrawn_ms ? "opacity-60" : ""}`}
+                  role={safety ? "alert" : undefined}
+                >
+                  {lv === "important" && <span className="absolute inset-y-0 left-0 w-1.5 bg-alert" aria-hidden />}
+                  <div className={`flex items-center justify-between text-[11px] font-semibold tracking-wide ${safety ? "text-white/80" : "text-ink-3"}`}>
+                    <span className="inline-flex items-center gap-2">
+                      <Logo variant="icon" className={`h-3.5 ${safety ? "brightness-0 invert" : ""}`} />
+                      HOUSTON · LIVE
+                    </span>
+                    <span className="font-mono">{b.sent_at}</span>
+                  </div>
+                  {b.withdrawn_ms && <p className="mt-2 text-[12px] font-semibold tracking-wide text-alert uppercase">{L[lang].withdrawn}</p>}
+                  {lv !== "normal" && (
+                    <p className={`mt-2 text-[12px] font-bold tracking-[0.12em] uppercase ${safety ? "text-white" : "text-alert"}`}>
+                      {safety ? `⚠ ${L[lang].safety}` : L[lang].important}
+                    </p>
+                  )}
+                  <p
+                    className={`mt-1.5 leading-snug ${safety ? "text-[17px] font-semibold text-white" : "text-[15px] text-ink"} ${b.withdrawn_ms ? "line-through decoration-ink/40" : ""}`}
+                  >
+                    {b.message[lang]}
+                  </p>
                 </div>
-                {b.withdrawn_ms && <p className="mt-2 text-[12px] font-semibold tracking-wide text-alert uppercase">{L[lang].withdrawn}</p>}
-                <p className={`mt-2 text-[15px] leading-snug text-ink ${b.withdrawn_ms ? "line-through decoration-ink/40" : ""}`}>{b.message[lang]}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6">
@@ -250,6 +293,29 @@ export default function Phone() {
       </div>
     </main>
   );
+}
+
+/** How loudly a message speaks on the phone: a safety alert (evacuation, lightning), important (high severity), or normal. */
+function level(s: HoustonState, b: Broadcast): "safety" | "important" | "normal" {
+  if (isCritical(s.cards.find((c) => c.id === b.card_id)?.source)) return "safety";
+  return b.severity === "high" ? "important" : "normal";
+}
+
+/** Vibrate when an urgent message arrives while the page is open (Android; iPhones ignore it). */
+function useBuzz(s: HoustonState, pushes: Broadcast[]) {
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const ids = pushes.filter((b) => !b.withdrawn_ms).map((b) => b.card_id);
+    if (!seen.current) {
+      seen.current = new Set(ids);
+      return;
+    }
+    const fresh = pushes.filter((b) => !b.withdrawn_ms && !seen.current!.has(b.card_id));
+    fresh.forEach((b) => seen.current!.add(b.card_id));
+    const lv = fresh.map((b) => level(s, b));
+    if (lv.includes("safety")) navigator.vibrate?.([300, 120, 300, 120, 300]);
+    else if (lv.includes("important")) navigator.vibrate?.([200, 100, 200]);
+  }, [s, pushes]);
 }
 
 function Cell({ label, value }: { label: string; value: string }) {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useHouston } from "@/lib/store";
+import { useReachReport } from "@/lib/reach";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { useNow } from "@/lib/useNow";
 import { Logo } from "@/components/ui";
@@ -13,6 +14,7 @@ import { SCENES } from "@/components/venue/scenes";
 // as /wall and /phone: when ops approves a card, the screens light up one after another.
 export default function Venue() {
   const s = useHouston();
+  useReachReport("venue", s.broadcasts);
   const now = useNow(1000);
   const minutes = scenarioMinutes(s.clock, now || s.clock.anchorMs);
   const theme = useTheme();

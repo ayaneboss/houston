@@ -18,6 +18,8 @@ import { NewAnnouncementButton } from "@/components/ops/NewAnnouncement";
 import { LiveWatch } from "@/components/ops/LiveWatch";
 import { CrowdHeat } from "@/components/ops/CrowdHeat";
 import { SimDock } from "@/components/ops/SimDock";
+import { StartHere } from "@/components/ops/StartHere";
+import { ScreensOnline } from "@/components/ops/Delivered";
 import { StageScreens } from "@/components/venue/StageScreens";
 
 const RANK = { high: 0, medium: 1, low: 2 } as const;
@@ -91,6 +93,7 @@ export default function Ops() {
                   {label}
                 </a>
               ))}
+              <ScreensOnline />
             </p>
           </div>
         </div>
@@ -137,9 +140,7 @@ export default function Ops() {
             }
           >
             <LiveWatch />
-            {cards.length === 0 && (
-              <p className="text-sm text-ink-3">{t.noCards}</p>
-            )}
+            {cards.length === 0 && <StartHere s={s} scenario={scenario} minutes={minutes} />}
             <div className="space-y-4">
               {cards.map((c) => (
                 <DecisionCard

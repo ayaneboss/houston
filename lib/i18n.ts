@@ -251,6 +251,26 @@ const en = {
   correctionWhat: (title: string) => `Correction of “${title}”, which ops withdrew. Check the text in each language, then approve.`,
   criticalWord: "SEND",
   criticalPrompt: (word: string) => `This tells the whole crowd to act. Type ${word} to send it.`,
+  // first-run guide
+  startTitle: "A festival night, ready to play",
+  startLead:
+    "Beach, Please! 2027, Saturday 10 July. The night is simulated (artists, crowd, traffic); the weather and aircraft are live. Press play: the night runs at 60×, and Houston raises a card whenever something changes. You approve it, and the LED wall and every phone update at once.",
+  playNight: "▶  Play the night",
+  orJump: "Or start at a moment:",
+  jumpLabels: { e1b: "Late headliner", e4: "Storm", e7: "Everyone leaves" } as Record<string, string>,
+  playing: (speed: number, next?: string) => `Playing at ${speed}×.${next ? ` The first card comes at ${next}.` : ""}`,
+  scanTitle: "Be a visitor",
+  scanText: "Scan with your phone. What you approve here reaches it in seconds.",
+  phoneLink: "Open the phone view",
+  // delivery receipts
+  screenCount: {
+    phone: (n: number) => `${n} phone${n === 1 ? "" : "s"}`,
+    wall: (n: number) => `${n} LED wall${n === 1 ? "" : "s"}`,
+    venue: (n: number) => `${n} stage view${n === 1 ? "" : "s"}`,
+  } as Record<"phone" | "wall" | "venue", (n: number) => string>,
+  reached: (parts: string, lag?: string) => `Reached ${parts}${lag ? `, ${lag} after sending` : ""}`,
+  reachedNone: "No screen in this room has it yet. Open the phone or the LED wall to see it land.",
+  online: (n: number) => `${n} online`,
 };
 export type Str = typeof en;
 
@@ -455,6 +475,24 @@ const ro: Str = {
   correctionWhat: (title) => `Corectură la „${title}”, retras de echipă. Verifică textul în fiecare limbă, apoi aprobă.`,
   criticalWord: "TRIMITE",
   criticalPrompt: (word) => `Mesajul îi cere întregului public să acționeze. Scrie ${word} ca să-l trimiți.`,
+  startTitle: "O noapte de festival, gata de pornit",
+  startLead:
+    "Beach, Please! 2027, sâmbătă 10 iulie. Noaptea e simulată (artiști, mulțime, trafic); vremea și avioanele sunt în timp real. Apasă play: noaptea rulează de 60× mai repede, iar Houston deschide un card când se schimbă ceva. Tu îl aprobi, iar ecranul LED și toate telefoanele se actualizează deodată.",
+  playNight: "▶  Pornește noaptea",
+  orJump: "Sau începe de la un moment:",
+  jumpLabels: { e1b: "Headliner întârziat", e4: "Furtună", e7: "Plecarea tuturor" },
+  playing: (speed, next) => `Rulează de ${speed}× mai repede.${next ? ` Primul card vine la ${next}.` : ""}`,
+  scanTitle: "Fii vizitator",
+  scanText: "Scanează cu telefonul. Ce aprobi aici ajunge pe el în câteva secunde.",
+  phoneLink: "Deschide ecranul de telefon",
+  screenCount: {
+    phone: (n) => (n === 1 ? "1 telefon" : `${n} telefoane`),
+    wall: (n) => (n === 1 ? "1 ecran LED" : `${n} ecrane LED`),
+    venue: (n) => (n === 1 ? "1 vedere a scenei" : `${n} vederi ale scenei`),
+  },
+  reached: (parts, lag) => `Ajuns pe ${parts}${lag ? `, la ${lag} după trimitere` : ""}`,
+  reachedNone: "Niciun ecran din această cameră nu îl are încă. Deschide telefonul sau ecranul LED ca să-l vezi ajungând.",
+  online: (n) => `${n} online`,
 };
 
 export const STR: Record<UiLang, Str> = { en, ro };

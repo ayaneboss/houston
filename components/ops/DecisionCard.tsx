@@ -9,6 +9,7 @@ import { isCritical } from "@/lib/graphics/compose";
 import { cardText } from "@/lib/scenarios/ro";
 import { SocialDrafts } from "@/components/ops/SocialDrafts";
 import { openComposer } from "@/components/ops/NewAnnouncement";
+import { Delivered } from "@/components/ops/Delivered";
 
 const dismiss = (id: string, decision?: string) => dispatch({ type: "card/dismiss", id, decision, nowMs: Date.now() });
 
@@ -214,6 +215,7 @@ export function DecisionCard({
           {done && c.decided_by && <span className="text-ink-3"> · {t.byWho(c.decided_by)}</span>}
         </p>
       )}
+      {done && sentAt && c.channels.some((ch) => ch === "push" || ch === "wall") && <Delivered cardId={c.id} className="mt-1 text-sm" />}
       {done && internal && (
         <p className="mt-2 text-sm text-[#245f91]">
           {t.acknowledged}

@@ -55,7 +55,11 @@ export function sourceText(src: Source): { message: Message; wall: Message; leve
     const vars = { ...t.vars, ...src.vars };
     for (const l of LANGS) {
       const c = t.copy[l];
-      message[l] = `${fill(c.head, vars)}. ${fill(c.body, vars)} ${fill(c.action, vars).replace(/\s*→\s*$/, ".")}`.replace(/\s+/g, " ").trim();
+      const body = fill(c.body, vars);
+      const act = fill(c.action, vars).replace(/\s*→\s*$/, "");
+      // the action line only when it adds something ("Walk calmly to Gate C" already says "Gate C")
+      const tail = body.toLowerCase().includes(act.toLowerCase()) ? "" : `${act}.`;
+      message[l] = `${fill(c.head, vars)}. ${body} ${tail}`.replace(/\s+/g, " ").trim();
       wall[l] = `${fill(c.head, vars)} · ${fill(c.action, vars)}`.toLocaleUpperCase(l);
     }
     return { message, wall, level: t.level };

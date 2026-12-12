@@ -19,6 +19,7 @@ import { eventTitle } from "@/lib/scenarios/ro";
 import type { EventType, HoustonState, Scenario } from "@/lib/types";
 import { SiteRadar } from "./Maps";
 import { Panel, SkyIcon, SourceTag } from "./bits";
+import { Delivered } from "@/components/ops/Delivered";
 
 // ── Key numbers ─────────────────────────────────────────────────────────────
 
@@ -242,6 +243,7 @@ export function SentLog({ s }: { s: HoustonState }) {
             </div>
             <p className={b.withdrawn_ms ? "text-ink-3 line-through" : "text-ink"}>{b.message[lang]}</p>
             {informedMs(b) != null && <p className="mt-1 font-mono text-[11px] text-[#1f6e4a]">{t.toldIn(fmtDur(informedMs(b)!))}</p>}
+            {!b.withdrawn_ms && <Delivered cardId={b.card_id} className="mt-0.5 font-mono text-[11px]" />}
           </li>
         ))}
       </ul>

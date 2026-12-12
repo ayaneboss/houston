@@ -311,6 +311,18 @@ export function useHouston(): HoustonState {
   );
 }
 
+/**
+ * The room this device is in, and a Realtime channel scoped to it (null without Supabase).
+ * For side channels that never touch the database, like the screens' delivery receipts.
+ */
+export function roomRealtime(name: string, presenceKey: string) {
+  init();
+  return {
+    room: status.room,
+    channel: sb ? sb.channel(`${name}-${status.room}`, { config: { presence: { key: presenceKey } } }) : null,
+  };
+}
+
 export function useSyncStatus(): SyncStatus {
   return useSyncExternalStore(
     subscribe,

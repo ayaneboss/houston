@@ -1,6 +1,7 @@
 "use client";
 
 import { useHouston } from "@/lib/store";
+import { useReachReport } from "@/lib/reach";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { wallContent } from "@/lib/live";
 import { useNow } from "@/lib/useNow";
@@ -16,6 +17,7 @@ const LATE = { ro: "ÎNTÂRZIE", en: "DELAYED", bg: "ЗАКЪСНЯВА", hu: "K
 // Stays dark on purpose: it is a stage screen seen at night.
 export default function Wall() {
   const s = useHouston();
+  useReachReport("wall", s.broadcasts);
   const now = useNow(1000);
   const minutes = scenarioMinutes(s.clock, now || s.clock.anchorMs);
   const content = wallContent(s, minutes);
