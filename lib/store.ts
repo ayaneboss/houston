@@ -95,6 +95,12 @@ function init() {
   }
 }
 
+const approveHooks = new Set<(cardId: string) => void>();
+/** Run something on this device when a card is approved here (e.g. post its Instagram stories). */
+export function onLocalApprove(fn: (cardId: string) => void) {
+  approveHooks.add(fn);
+}
+
 export function dispatch(action: Action) {
   init();
   if (!state) return;
@@ -106,6 +112,8 @@ export function dispatch(action: Action) {
   } catch {}
   channel?.postMessage(state);
   notify();
+  // only the device that clicked runs these (remote updates don't come through dispatch)
+  if (action.type === "card/approve") for (const fn of approveHooks) fn(action.id);
   if (sb) {
     sb.from(TABLE)
       .upsert({ id: status.room, state: next, updated_at: new Date().toISOString() })

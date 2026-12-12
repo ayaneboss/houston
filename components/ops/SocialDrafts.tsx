@@ -6,6 +6,7 @@ import { SOCIAL_DRAFTS, draftFiles } from "@/lib/graphics/social";
 import type { Brand } from "@/lib/graphics/templates";
 import type { Lang, SituationCard } from "@/lib/types";
 import { cardText } from "@/lib/scenarios/ro";
+import { InstagramPublish } from "@/components/ops/InstagramPublish";
 
 // Instagram story + post drafts for one card, rendered and downloaded the moment the card
 // appears (early warnings included), so posting after "approve" is one tap.
@@ -157,6 +158,7 @@ export function SocialDrafts({ card, ui = "ro" }: { card: SituationCard; ui?: "r
           {t.download} ({ready.length})
         </button>
       </div>
+      <InstagramPublish card={card} brand={brand} langs={LANG_SETS[langSet].langs} ui={ui} />
     </div>
   );
 }

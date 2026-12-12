@@ -76,5 +76,10 @@ export async function GET(req: Request) {
     const lang = isLang(q.get("lang")) ? (q.get("lang") as Lang) : "en";
     tree = renderGraphic({ t: t!, brand, lang, w, h, vars, round: q.get("round") === "1" }, logos);
   }
-  return new ImageResponse(tree, { width: w, height: h, fonts, headers: { "Cache-Control": "public, max-age=300" } });
+  const img = new ImageResponse(tree, { width: w, height: h, fonts, headers: { "Cache-Control": "public, max-age=300" } });
+  if (q.get("fmt") !== "jpg") return img;
+  // Instagram's publishing API only takes JPEG
+  const sharp = (await import("sharp")).default;
+  const jpg = await sharp(Buffer.from(await img.arrayBuffer())).flatten({ background: "#000" }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=300" } });
 }
