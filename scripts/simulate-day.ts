@@ -164,6 +164,9 @@ for (const l of lines) {
     quietFrom ||= l.slice(0, 5);
     continue;
   }
-  if (quietFrom) console.log(`${quietFrom}…  (quiet)`), (quietFrom = "");
+  if (quietFrom) {
+    console.log(`${quietFrom}…  (quiet)`);
+    quietFrom = "";
+  }
   console.log(l);
 }
