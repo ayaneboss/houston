@@ -19,10 +19,10 @@
 16:00    CARD  c1 (medium) "Arrivals: DN39 is jammed from the north"
 16:01…  (quiet)
 16:04  APPROVE c1 · 4 min after detection
-16:04  PLAN    leave 17:40 · P3 · gate B
+16:04  PLAN    leave 17:40 · gate A · arrive 18:50
 16:05…  (quiet)
 16:10  SKIP    demo mode jumps to 19:13
-19:13  PLAN    headliner NOVA 23:00 · next KAIRA 19:30 · car P3
+19:13  PLAN    headliner NOVA 23:00 · next KAIRA 19:30 · gate A
 19:14…  (quiet)
 19:15  SIGNAL  [flight] Early warning: NOVA's jet hasn't left Milan, 15 min past planned take-off
 19:15    CARD  c0 (medium, ops only) "Watch: headliner's jet hasn't taken off"
@@ -31,7 +31,7 @@
 19:20…  (quiet)
 19:22  SKIP    demo mode jumps to 20:13
 20:13  WALL    NOW KAIRA · NEXT VORTEX BOYS 21:00
-20:13  PLAN    headliner NOVA 23:00 · next VORTEX BOYS 21:00 · car P3
+20:13  PLAN    headliner NOVA 23:00 · next VORTEX BOYS 21:00 · gate A
 20:14…  (quiet)
 20:15  SIGNAL  [flight] NOVA's jet still on the ground in Milan, 75 min late
 20:15    CARD  c2 (high) "Headliner will land after their set time"
@@ -43,11 +43,11 @@
 20:21…  (quiet)
 20:24  APPROVE c2 · 9 min after detection
 20:24  WALL    MESSAGE "NEW TIMES · ECHO 9 23:00 · NOVA 00:30"
-20:24  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · car P3
+20:24  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · gate A
 20:25…  (quiet)
 20:30  SKIP    demo mode jumps to 22:38
 22:38  WALL    NOW VORTEX BOYS · NEXT ECHO 9 23:00
-22:38  PLAN    headliner NOVA 00:30 · next ECHO 9 23:00 · car P3
+22:38  PLAN    headliner NOVA 00:30 · next ECHO 9 23:00 · gate A
 22:39…  (quiet)
 22:40  SIGNAL  [weather] Rain radar: storm cell 20 min away, moving in from the west-south-west
 22:40    CARD  c3 (high) "Storm in 20 minutes over the site"
@@ -68,7 +68,7 @@
 23:21…  (quiet)
 23:24  APPROVE c3b · 4 min after detection
 23:24  WALL    MESSAGE "Rain's over · Terraces open again"
-23:24  PLAN    headliner NOVA 00:30 · next — · car P3
+23:24  PLAN    headliner NOVA 00:30 · next — · gate A
 23:25…  (quiet)
 23:30  SKIP    demo mode jumps to 00:28
 00:28  WALL    NOW ECHO 9 · NEXT NOVA 00:30
@@ -76,25 +76,25 @@
 00:30  SIGNAL  [schedule] NOVA on stage
 00:30    CARD  c4 (low) "Headliner is on stage"
 00:30  WALL    NOW NOVA · NEXT LUNA RAY 02:00
-00:30  PLAN    headliner NOVA 00:30 · next LUNA RAY 02:00 · car P3
+00:30  PLAN    headliner NOVA 00:30 · next LUNA RAY 02:00 · gate A
 00:31…  (quiet)
 00:34  APPROVE c4 · 4 min after detection
 00:34  WALL    MESSAGE "ON STAGE NOW: NOVA"
 00:35…  (quiet)
 00:40  SKIP    demo mode jumps to 05:28
 05:28  WALL    NOW DJ ORBIT · NEXT —
-05:28  PLAN    headliner NOVA 00:30 · next — · car P3
+05:28  PLAN    headliner NOVA 00:30 · next — · gate A
 05:29…  (quiet)
-05:30  SIGNAL  [crowd] Last set ends. 118,000 still on site, 31,000 cars in P1–P4
+05:30  SIGNAL  [crowd] Last set ends. 118,000 still on site
 05:30    CARD  c5 (high) "Exit: everyone is about to leave at once"
 05:30    CLOCK auto-paused for c5
 05:30  WALL    logo
 05:30  APPROVE c5 · 0 min after detection
-05:30  WALL    MESSAGE "EXIT BY ZONE · P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15"
-05:30  PLAN    exit wave P3 06:00
+05:30  WALL    MESSAGE "EXIT BY GATE · D 05:30 · C 05:45 · B 06:00 · A 06:15"
+05:30  PLAN    exit wave gate A 06:15
 05:31…  (quiet)
-06:00  PLAN    zone P3 leaving now
-06:01…  (quiet)
+06:15  PLAN    gate A leaving now
+06:16…  (quiet)
 06:30  END     clock stops
 06:30  WALL    logo
 ```
@@ -228,7 +228,7 @@
 16:02  ·
 16:03  ·
 16:04  APPROVE c1 · 4 min after detection
-16:04  PLAN    leave 17:40 · P3 · gate B
+16:04  PLAN    leave 17:40 · gate A · arrive 18:50
 16:05  ·
 16:06  ·
 16:07  ·
@@ -324,7 +324,7 @@
 17:37  ·
 17:38  ·
 17:39  ·
-17:40  PLAN    on your way · arrive 18:50 · P3 · gate B
+17:40  PLAN    on your way · arrive 18:50 · gate A
 17:41  ·
 17:42  ·
 17:43  ·
@@ -394,7 +394,7 @@
 18:47  ·
 18:48  ·
 18:49  ·
-18:50  PLAN    headliner NOVA 23:00 · next KAIRA 19:30 · car P3
+18:50  PLAN    headliner NOVA 23:00 · next KAIRA 19:30 · gate A
 18:51  ·
 18:52  ·
 18:53  ·
@@ -436,7 +436,7 @@
 19:28  ·
 19:29  ·
 19:30  WALL    NOW KAIRA · NEXT VORTEX BOYS 21:00
-19:30  PLAN    headliner NOVA 23:00 · next VORTEX BOYS 21:00 · car P3
+19:30  PLAN    headliner NOVA 23:00 · next VORTEX BOYS 21:00 · gate A
 19:31  ·
 19:32  ·
 19:33  ·
@@ -496,7 +496,7 @@
 20:23  ·
 20:24  APPROVE c2 · 9 min after detection
 20:24  WALL    MESSAGE "NEW TIMES · ECHO 9 23:00 · NOVA 00:30"
-20:24  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · car P3
+20:24  PLAN    headliner NOVA 00:30 · next VORTEX BOYS 21:00 · gate A
 20:25  ·
 20:26  ·
 20:27  ·
@@ -533,7 +533,7 @@
 20:58  ·
 20:59  ·
 21:00  WALL    NOW VORTEX BOYS · NEXT ECHO 9 23:00
-21:00  PLAN    headliner NOVA 00:30 · next ECHO 9 23:00 · car P3
+21:00  PLAN    headliner NOVA 00:30 · next ECHO 9 23:00 · gate A
 21:01  ·
 21:02  ·
 21:03  ·
@@ -685,7 +685,7 @@
 23:23  ·
 23:24  APPROVE c3b · 4 min after detection
 23:24  WALL    MESSAGE "Rain's over · Terraces open again"
-23:24  PLAN    headliner NOVA 00:30 · next — · car P3
+23:24  PLAN    headliner NOVA 00:30 · next — · gate A
 23:25  ·
 23:26  ·
 23:27  ·
@@ -754,7 +754,7 @@
 00:30  SIGNAL  [schedule] NOVA on stage
 00:30    CARD  c4 (low) "Headliner is on stage"
 00:30  WALL    NOW NOVA · NEXT LUNA RAY 02:00
-00:30  PLAN    headliner NOVA 00:30 · next LUNA RAY 02:00 · car P3
+00:30  PLAN    headliner NOVA 00:30 · next LUNA RAY 02:00 · gate A
 00:31  ·
 00:32  ·
 00:33  ·
@@ -846,7 +846,7 @@
 01:58  ·
 01:59  ·
 02:00  WALL    NOW LUNA RAY · NEXT DJ ORBIT 03:30
-02:00  PLAN    headliner NOVA 00:30 · next DJ ORBIT 03:30 · car P3
+02:00  PLAN    headliner NOVA 00:30 · next DJ ORBIT 03:30 · gate A
 02:01  ·
 02:02  ·
 02:03  ·
@@ -937,7 +937,7 @@
 03:28  ·
 03:29  ·
 03:30  WALL    NOW DJ ORBIT · NEXT —
-03:30  PLAN    headliner NOVA 00:30 · next — · car P3
+03:30  PLAN    headliner NOVA 00:30 · next — · gate A
 03:31  ·
 03:32  ·
 03:33  ·
@@ -1057,13 +1057,13 @@
 05:27  ·
 05:28  ·
 05:29  ·
-05:30  SIGNAL  [crowd] Last set ends. 118,000 still on site, 31,000 cars in P1–P4
+05:30  SIGNAL  [crowd] Last set ends. 118,000 still on site
 05:30    CARD  c5 (high) "Exit: everyone is about to leave at once"
 05:30    CLOCK auto-paused for c5
 05:30  WALL    logo
 05:30  APPROVE c5 · 0 min after detection
-05:30  WALL    MESSAGE "EXIT BY ZONE · P1 05:30 · P2 05:45 · P3 06:00 · P4 06:15"
-05:30  PLAN    exit wave P3 06:00
+05:30  WALL    MESSAGE "EXIT BY GATE · D 05:30 · C 05:45 · B 06:00 · A 06:15"
+05:30  PLAN    exit wave gate A 06:15
 05:31  ·
 05:32  ·
 05:33  ·
@@ -1093,7 +1093,7 @@
 05:57  ·
 05:58  ·
 05:59  ·
-06:00  PLAN    zone P3 leaving now
+06:00  ·
 06:01  ·
 06:02  ·
 06:03  ·
@@ -1108,7 +1108,7 @@
 06:12  ·
 06:13  ·
 06:14  ·
-06:15  ·
+06:15  PLAN    gate A leaving now
 06:16  ·
 06:17  ·
 06:18  ·
