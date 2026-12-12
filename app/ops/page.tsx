@@ -20,6 +20,8 @@ import { CrowdHeat } from "@/components/ops/CrowdHeat";
 import { SimDock } from "@/components/ops/SimDock";
 import { StartHere } from "@/components/ops/StartHere";
 import { ScreensOnline } from "@/components/ops/Delivered";
+import { NightReport } from "@/components/ops/NightReport";
+import { toMinutes } from "@/lib/scenarios";
 import { StageScreens } from "@/components/venue/StageScreens";
 
 const RANK = { high: 0, medium: 1, low: 2 } as const;
@@ -141,6 +143,12 @@ export default function Ops() {
           >
             <LiveWatch />
             {cards.length === 0 && <StartHere s={s} scenario={scenario} minutes={minutes} />}
+            {!s.clock.running && cards.length > 0 && minutes >= toMinutes(scenario.end) - 1 && (
+              <a href="#report" className="glass-inset mb-4 flex items-center justify-between gap-3 rounded-phi-3 px-4 py-3 text-sm font-medium text-ink hover:bg-white/60">
+                {t.nightOver}
+                <span className="text-signal">↓</span>
+              </a>
+            )}
             <div className="space-y-4">
               {cards.map((c) => (
                 <DecisionCard
@@ -157,6 +165,18 @@ export default function Ops() {
           </Panel>
           <Weather minutes={minutes} />
           <Feed s={s} />
+          <div id="report" className="scroll-mt-4">
+            <Panel
+              title={t.report.title}
+              right={
+                <a href={roomHref("/report", sync.room)} target="_blank" rel="noreferrer" className="text-xs font-medium text-signal hover:underline">
+                  {t.report.link}
+                </a>
+              }
+            >
+              <NightReport s={s} />
+            </Panel>
+          </div>
         </div>
 
         <div className="flex flex-col gap-4 xl:col-span-7">

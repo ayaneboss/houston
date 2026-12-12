@@ -366,8 +366,20 @@ function chooseZone(w: World, a: Agent) {
 
 function startStorm(w: World) {
   push(w, "Storm cell 20 min out. Sending people to 3 covered areas, balanced by how full each one is.", "alert");
+  // Houston's count of each roof starts from who is already under it, as the phones show it
+  // (phones in the zone, scaled to the crowd); everyone it sends is added on top.
+  const here = w.agents.filter((a) => a.state !== "gone");
+  const scale = here.length / Math.max(1, here.filter((a) => a.phone).length);
+  for (const z of SHELTERS) w.shelterPick[z] = here.filter((a) => a.phone && inZone(z, a.x, a.y)).length * scale;
   for (const a of w.agents) {
     if (a.state === "gone") continue;
+    // already under a roof: stay there
+    const under = SHELTERS.find((z) => inZone(z, a.x, a.y));
+    if (under) {
+      a.zone = under;
+      a.stayUntil = Infinity;
+      continue;
+    }
     const goes = aware(w, a) || w.rng() < 0.6;
     if (!goes) {
       a.stayUntil = Infinity;

@@ -7,6 +7,8 @@ import { activeWall, effectiveLineup, nowNext, wallContent } from "../lib/live";
 import { crowdOnSite, gateQueueMin } from "../lib/festival";
 import { exitCurves } from "../lib/crowd/exit-run";
 import { GATE_QUEUE_MIN, ON_SITE } from "../lib/crowd/exit-curves";
+import { impactRuns } from "../lib/crowd/impact-run";
+import { IMPACT } from "../lib/crowd/impact";
 import { getScenario, toMinutes } from "../lib/scenarios";
 import { understand } from "../lib/ask";
 import { isCritical, lineupChanges } from "../lib/graphics/compose";
@@ -152,6 +154,18 @@ describe("the exit", () => {
     const c = exitCurves();
     assert.deepEqual({ plan: c.plan.onSite, none: c.none.onSite }, ON_SITE, "run `bun scripts/exit-curves.ts`");
     assert.deepEqual({ plan: c.plan.queue, none: c.none.queue }, GATE_QUEUE_MIN, "run `bun scripts/exit-curves.ts`");
+  });
+});
+
+describe("night report", () => {
+  test("the with/without table matches the crowd simulation (run bun scripts/impact.ts if not)", () => {
+    assert.deepEqual(impactRuns(), JSON.parse(JSON.stringify(IMPACT)));
+  });
+  test("with Houston the fullest shelter, the medics and the exit all do better", () => {
+    assert.ok(IMPACT.storm.with.fullestShare < IMPACT.storm.without.fullestShare);
+    assert.ok(IMPACT.storm.with.beyondCapacity < IMPACT.storm.without.beyondCapacity);
+    assert.ok(IMPACT.sos.with.medicMin < IMPACT.sos.without.medicMin);
+    assert.ok(IMPACT.exit.with.emptyMin < IMPACT.exit.without.emptyMin);
   });
 });
 
