@@ -7,6 +7,7 @@ import { planFor, type PlanStage } from "@/lib/live";
 import { getScenario } from "@/lib/scenarios";
 import { useNow } from "@/lib/useNow";
 import { LANGS, type Lang } from "@/lib/types";
+import { Logo } from "@/components/ui";
 
 type Labels = {
   title: string;
@@ -113,37 +114,61 @@ export default function Phone() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
-      <div className="flex h-[780px] w-[380px] max-w-full flex-col overflow-hidden rounded-[44px] border-8 border-zinc-800 bg-zinc-950">
-        <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <span className="font-semibold">Beach, Please!</span>
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value as Lang)}
-            className="rounded bg-zinc-800 px-2 py-1 text-sm"
-            aria-label="Language"
-          >
-            {LANGS.map((l) => (
-              <option key={l} value={l}>
-                {l.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Device: navy bezel, light screen with the brand backdrop */}
+      <div className="w-[380px] max-w-full rounded-phi-6 bg-ink p-2.5 shadow-[0_3rem_8rem_-3rem_rgb(30_28_20/.6)]">
+        <div
+          className="relative flex h-[760px] flex-col overflow-hidden rounded-[47px] bg-paper"
+          style={{
+            background:
+              "radial-gradient(22rem 18rem at 0% 0%, rgb(63 136 197 / .30), transparent 70%), radial-gradient(20rem 18rem at 100% 100%, rgb(232 164 79 / .26), transparent 70%), #f8f8f8",
+          }}
+        >
+          <div className="flex items-center justify-between px-7 pt-4 pb-1 font-mono text-xs font-semibold text-ink">
+            <span className="tabular-nums">{formatTime(minutes)}</span>
+            <span className="h-6 w-24 rounded-full bg-ink" aria-hidden />
+            <span>5G ▮</span>
+          </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
-          {plan && <PlanCard plan={plan} t={L[lang]} origin={origin} />}
-          {pushes.length === 0 && <p className="mt-10 text-center text-sm text-zinc-500">{L[lang].empty}</p>}
-          {[...pushes].reverse().map((b) => (
-            <div key={b.card_id} className="rounded-2xl bg-zinc-800/80 p-4">
-              <div className="flex justify-between text-xs text-zinc-400">
-                <span>HOUSTON · LIVE</span>
-                <span className="font-mono">{b.sent_at}</span>
-              </div>
-              <p className="mt-2 text-[15px] leading-snug">{b.message[lang]}</p>
+          <div className="flex items-center justify-between px-5 pt-3 pb-4">
+            <div>
+              <div className="font-mono text-[10px] tracking-[0.25em] text-ink-3 uppercase">Live from</div>
+              <span className="font-display text-xl font-bold tracking-tight">Beach, Please!</span>
             </div>
-          ))}
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Lang)}
+              className="glass-inset rounded-full px-3 py-1.5 font-mono text-sm font-medium text-ink outline-none"
+              aria-label="Language"
+            >
+              {LANGS.map((l) => (
+                <option key={l} value={l}>
+                  {l.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
+            {plan && <PlanCard plan={plan} t={L[lang]} origin={origin} />}
+            {pushes.length === 0 && <p className="mt-10 text-center text-sm text-ink-3">{L[lang].empty}</p>}
+            {[...pushes].reverse().map((b) => (
+              <div key={b.card_id} className="glass rise rounded-phi-4 p-4">
+                <div className="flex items-center justify-between text-[11px] font-semibold tracking-wide text-ink-3">
+                  <span className="inline-flex items-center gap-2">
+                    <Logo variant="icon" className="h-3.5" />
+                    HOUSTON · LIVE
+                  </span>
+                  <span className="font-mono">{b.sent_at}</span>
+                </div>
+                <p className="mt-2 text-[15px] leading-snug text-ink">{b.message[lang]}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="px-4 pb-6">
+            <div className="glass-inset rounded-full px-4 py-3 text-center text-sm text-ink-3">Ask Houston · coming next</div>
+          </div>
         </div>
-        <div className="border-t border-zinc-800 p-3 text-center text-xs text-zinc-500">Ask Houston · coming next</div>
       </div>
     </main>
   );
@@ -152,17 +177,20 @@ export default function Phone() {
 function Cell({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-xs text-zinc-400">{label}</div>
-      <div className="font-mono text-xl">{value}</div>
+      <div className="text-xs leading-tight text-ink-2">{label}</div>
+      <div className="font-display mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
     </div>
   );
 }
 
 function PlanCard({ plan, t, origin }: { plan: PlanStage; t: Labels; origin: string }) {
   return (
-    <div className="rounded-2xl border border-orange-500/40 bg-orange-500/10 p-4" data-stage={plan.stage}>
-      <div className="text-xs tracking-wide text-orange-300 uppercase">{t.title}</div>
-      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+    <div
+      className="rounded-phi-4 border border-white/40 bg-flare/20 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/.4),0_1.5rem_3rem_-1.5rem_rgb(232_164_79/.6)] backdrop-blur-[28px] backdrop-saturate-[1.35]"
+      data-stage={plan.stage}
+    >
+      <div className="text-[11px] font-semibold tracking-[0.2em] text-[#8a5512] uppercase">{t.title}</div>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {plan.stage === "leave" && (
           <>
             <Cell label={t.leave(origin)} value={plan.leave_at} />
@@ -177,7 +205,11 @@ function PlanCard({ plan, t, origin }: { plan: PlanStage; t: Labels; origin: str
             <Cell label={t.gate} value={plan.gate} />
           </>
         )}
-        {plan.stage === "rain" && <p className="col-span-3 text-left text-[15px] text-cyan-200">{t.rain}</p>}
+        {plan.stage === "rain" && (
+          <p className="col-span-3 rounded-phi-3 bg-signal/12 p-3 text-left text-[15px] leading-snug text-[#1f4f78]">
+            {t.rain}
+          </p>
+        )}
         {plan.stage === "onsite" && (
           <>
             {plan.headliner && <Cell label={`${t.headliner} ${plan.headliner.artist}`} value={plan.headliner.time} />}
@@ -187,16 +219,16 @@ function PlanCard({ plan, t, origin }: { plan: PlanStage; t: Labels; origin: str
         )}
         {plan.stage === "exit_wait" && (
           <div className="col-span-3">
-            <div className="text-xs text-zinc-400">{t.exitWait}</div>
-            <div className="font-mono text-2xl">
+            <div className="text-xs text-ink-2">{t.exitWait}</div>
+            <div className="font-display mt-1 text-3xl font-semibold tracking-tight">
               {plan.zone} · {plan.at}
             </div>
           </div>
         )}
         {plan.stage === "exit_go" && (
           <div className="col-span-3">
-            <div className="text-xs text-zinc-400">{t.exitGo}</div>
-            <div className="font-mono text-2xl text-emerald-300">{plan.zone} →</div>
+            <div className="text-xs text-ink-2">{t.exitGo}</div>
+            <div className="font-display mt-1 text-3xl font-semibold tracking-tight text-ok">{plan.zone} →</div>
           </div>
         )}
       </div>
