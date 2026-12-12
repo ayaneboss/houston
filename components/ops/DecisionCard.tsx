@@ -10,6 +10,7 @@ import { cardText } from "@/lib/scenarios/ro";
 import { SocialDrafts } from "@/components/ops/SocialDrafts";
 import { openComposer } from "@/components/ops/NewAnnouncement";
 import { Delivered } from "@/components/ops/Delivered";
+import { OfflineScripts } from "@/components/ops/OfflineScripts";
 
 const dismiss = (id: string, decision?: string) => dispatch({ type: "card/dismiss", id, decision, nowMs: Date.now() });
 
@@ -170,6 +171,7 @@ export function DecisionCard({
                   {c.wall[lang]}
                 </p>
               )}
+              <OfflineScripts message={c.message} wall={c.wall} lang={lang} />
             </div>
           )}
 
@@ -216,6 +218,7 @@ export function DecisionCard({
         </p>
       )}
       {done && sentAt && c.channels.some((ch) => ch === "push" || ch === "wall") && <Delivered cardId={c.id} className="mt-1 text-sm" />}
+      {done && sentAt && c.message && <OfflineScripts message={c.message} wall={c.wall} lang={lang} />}
       {done && internal && (
         <p className="mt-2 text-sm text-[#245f91]">
           {t.acknowledged}

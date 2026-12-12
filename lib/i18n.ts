@@ -300,6 +300,14 @@ const en = {
     ofCapacity: "of capacity",
     method: "Crowd figures come from our simulation of this site (3,000 agents × 50 people), not a forecast. Reproduce with bun scripts/impact.ts.",
   },
+  // offline channels
+  offlineTitle: "Without phone network: PA and stewards",
+  paLabel: "PA announcement",
+  radioLabel: "Steward radio",
+  stewardCall: (line: string) => `All stewards, all stewards: ${line}. Tell everyone near you, then confirm on your channel.`,
+  offlineNote: "For when 150,000 phones jam the network. The PA follows the language picked above.",
+  copy: "Copy",
+  copied: "Copied",
 };
 export type Str = typeof en;
 
@@ -550,6 +558,13 @@ const ro: Str = {
     ofCapacity: "din capacitate",
     method: "Cifrele despre mulțime vin din simularea noastră a acestui teren (3.000 de agenți × 50 de oameni), nu sunt o prognoză. Se reproduc cu bun scripts/impact.ts.",
   },
+  offlineTitle: "Fără rețea de telefonie: stație și stewarzi",
+  paLabel: "Anunț la stație",
+  radioLabel: "Stația stewarzilor",
+  stewardCall: (line) => `Către toți stewarzii: ${line}. Spuneți-le tuturor celor din jur, apoi confirmați pe canalul vostru.`,
+  offlineNote: "Pentru când 150.000 de telefoane blochează rețeaua. Anunțul urmează limba aleasă mai sus.",
+  copy: "Copiază",
+  copied: "Copiat",
 };
 
 export const STR: Record<UiLang, Str> = { en, ro };
