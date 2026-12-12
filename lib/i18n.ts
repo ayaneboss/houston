@@ -308,6 +308,16 @@ const en = {
   offlineNote: "For when 150,000 phones jam the network. The PA follows the language picked above.",
   copy: "Copy",
   copied: "Copied",
+  // security console (/security)
+  securityLink: "Security console ↗",
+  securityTitle: "Security console",
+  securityLead: "Guards, zones and the stop-show protocol. Public messages approved here go to this room's LED wall, stage screens and phones.",
+  securityRo: "The console is in Romanian, for the Romanian security team.",
+  securitySent: (text: string, by: string) => `Sent to the screens and phones by ${by}: “${text}”`,
+  securityResumed: "Show resumed: the pause message left the screens.",
+  securityCardTitle: "Security console: message to the public",
+  securityCardWhat: (by: string, screens: string) => `Approved in Houston Command by ${by} for ${screens}. Sent to every screen and phone in this room.`,
+  securityPauseTitle: "Stop show: short pause at the stage",
 };
 export type Str = typeof en;
 
@@ -565,6 +575,15 @@ const ro: Str = {
   offlineNote: "Pentru când 150.000 de telefoane blochează rețeaua. Anunțul urmează limba aleasă mai sus.",
   copy: "Copiază",
   copied: "Copiat",
+  securityLink: "Consola de pază ↗",
+  securityTitle: "Consola de pază",
+  securityLead: "Paznici, zone și protocolul de oprire a show-ului. Mesajele publice aprobate aici ajung pe ecranul LED, ecranele scenei și telefoanele din această cameră.",
+  securityRo: "Consola e în română, pentru echipa de pază.",
+  securitySent: (text, by) => `Trimis pe ecrane și telefoane de ${by}: „${text}”`,
+  securityResumed: "Show reluat: mesajul de pauză a ieșit de pe ecrane.",
+  securityCardTitle: "Consola de pază: mesaj către public",
+  securityCardWhat: (by, screens) => `Aprobat în Houston Command de ${by} pentru ${screens}. Trimis pe toate ecranele și telefoanele din această cameră.`,
+  securityPauseTitle: "Oprire show: pauză scurtă la scenă",
 };
 
 export const STR: Record<UiLang, Str> = { en, ro };

@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Houston Command · Beach, Please! 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Houston design system (same tokens as houston-app /ops) */
+:root{
+  --ink:#140f2d; --ink2:#4a4664; --ink3:#7c7893; --paper:#f8f8f8;
+  --ok:#2e9a68; --okt:#1f6e4a; --flare:#e8a44f; --flaret:#8a520f; --alert:#d9493a; --alertt:#b3261e; --signal:#3f88c5;
+  --line:rgba(20,15,45,.08);
+  --sans:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --disp:"Space Grotesk",Geist,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans);overflow:auto;-webkit-font-smoothing:antialiased}
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+body::before{background:radial-gradient(42rem 32rem at 6% -4%,rgba(63,136,197,.32),transparent 70%),radial-gradient(36rem 28rem at 98% 8%,rgba(232,164,79,.26),transparent 70%),radial-gradient(48rem 38rem at 72% 104%,rgba(63,136,197,.22),transparent 70%),radial-gradient(30rem 26rem at 10% 96%,rgba(232,164,79,.18),transparent 70%)}
+body::after{background-image:linear-gradient(rgba(20,15,45,.043) 1px,transparent 1px),linear-gradient(90deg,rgba(20,15,45,.043) 1px,transparent 1px);background-size:55px 55px;-webkit-mask-image:radial-gradient(at 50% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(at 50% 40%,#000 20%,transparent 75%)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+b{font-weight:600}
+.grow{flex:1}
+.glass{backdrop-filter:blur(28px) saturate(1.35);-webkit-backdrop-filter:blur(28px) saturate(1.35);background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.14));border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px rgba(255,255,255,.28),0 3rem 8rem -3rem rgba(30,28,20,.45)}
+.inset{backdrop-filter:blur(28px) saturate(1.35);-webkit-backdrop-filter:blur(28px) saturate(1.35);background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px rgba(255,255,255,.28),0 1px 2px rgba(20,15,45,.05)}
+.eyebrow{font:500 10.5px/1.2 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink3)}
+h1{font:600 16px/1.2 var(--disp);letter-spacing:-.01em}
+h2{font:600 18px/1.2 var(--disp);letter-spacing:-.025em;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font:600 11px/1.2 var(--sans);letter-spacing:.025em;text-transform:uppercase;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{background:rgba(46,154,104,.12);color:var(--okt)}
+.pill.warn{background:rgba(232,164,79,.2);color:var(--flaret)}
+.pill.bad{background:rgba(217,73,58,.12);color:var(--alertt)}
+.pill.mute{background:rgba(20,15,45,.06);color:var(--ink2)}
+.pill.ink{background:var(--ink);color:var(--paper)}
+.pill.nodot::before{display:none}
+.btn{border-radius:999px;padding:7px 14px;font:600 12.5px var(--sans);transition:background .15s;white-space:nowrap}
+.btn.sm{padding:5px 11px;font-size:12px}
+.btn-ink{background:var(--ink);color:var(--paper)}.btn-ink:hover{background:#241d4d}
+.btn-white{background:rgba(255,255,255,.8);border:1px solid var(--line);color:var(--ink)}.btn-white:hover{background:#fff}
+.btn-text{color:var(--ink3);padding:7px 8px;font:600 12px var(--sans)}.btn-text:hover{color:var(--ink)}
+.seg{display:inline-flex;gap:2px;background:rgba(20,15,45,.05);border-radius:999px;padding:3px}
+.seg button{border-radius:999px;padding:4px 10px;font:600 11.5px var(--sans);color:var(--ink2);white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.seg.mini button{padding:2px 7px;font-size:10.5px}
+
+/* layout */
+#app{height:100vh;min-height:760px;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:14px;padding:16px 18px;max-width:1900px;margin:0 auto}
+.hdr{border-radius:34px;padding:10px 18px 10px 14px;display:flex;align-items:center;gap:14px;position:relative;z-index:30}
+.logo{width:56px;height:32px;flex:none}
+.brand{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tag-sim{font:600 10px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--flaret);background:rgba(232,164,79,.16);padding:4px 9px;border-radius:999px}
+.rolebox{display:flex;align-items:center;gap:8px}
+select{appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237c7893' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--line);border-radius:999px;padding:7px 30px 7px 13px;font:600 12.5px var(--sans);color:var(--ink);max-width:250px;cursor:pointer;outline:none}
+.clockbox{display:flex;align-items:center;gap:12px}
+.clock{font:600 44px/1 var(--disp);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.clocksub{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.menu{position:relative}
+.drop{display:none;position:absolute;right:0;top:calc(100% + 8px);background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:21px;padding:8px;z-index:60;width:340px;box-shadow:0 24px 60px -20px rgba(20,15,45,.4)}
+.drop.up{top:auto;bottom:calc(100% + 8px)}
+.menu.open .drop{display:block}
+.drop > button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:13px;font-size:13px;color:var(--ink)}
+.drop > button:hover{background:rgba(20,15,45,.05)}
+.drop > button span{font:500 11px var(--mono);color:var(--ink3);margin-right:8px}
+.drop .eyebrow{display:block;padding:8px 12px 6px}
+.drop label{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;color:var(--ink2)}
+.drop hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;font-size:12.5px;color:var(--ink2)}
+.prow button{font-size:10.5px}
+.pnote{font-size:11.5px;color:var(--ink3);padding:6px 12px 4px}
+
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{border-radius:21px;padding:10px 16px 11px;min-width:0}
+.kpi .v{font:600 26px/1.15 var(--disp);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .v small{font:500 14px var(--sans);color:var(--ink3);margin-left:3px}
+.kpi .s{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:14px;min-height:0}
+@media (max-width:1400px){.main{grid-template-columns:minmax(0,1fr) 380px}}
+.col-left{display:grid;grid-template-rows:minmax(0,1fr) 196px;gap:14px;min-height:0;min-width:0}
+.card{border-radius:34px;padding:14px 18px 16px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:30px;min-width:0}
+.bottom{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;min-height:0}
+#teamsCard{position:relative;z-index:20}
+
+/* map */
+.map-wrap{position:relative;flex:1;min-height:0;border-radius:21px;overflow:hidden;background:#eef0f3;border:1px solid rgba(20,15,45,.06)}
+#map{width:100%;height:100%;display:block;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.drag{cursor:grabbing}
+.zone-c{cursor:pointer}
+.hint{margin-left:2px}
+.legend{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11.5px;color:var(--ink2);backdrop-filter:blur(8px)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.legend .sep{width:1px;height:12px;background:var(--line)}
+.mapbtns{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.mapbtns button{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.9);border:1px solid var(--line);font:600 15px var(--sans);color:var(--ink2)}
+.mapbtns button:hover{background:#fff;color:var(--ink)}
+.zp{position:absolute;left:12px;top:12px;width:310px;border-radius:21px;padding:14px 16px;background:rgba(255,255,255,.92);border:1px solid var(--line);box-shadow:0 20px 50px -20px rgba(20,15,45,.35);backdrop-filter:blur(12px);z-index:6}
+.zp .x{position:absolute;right:12px;top:10px;color:var(--ink3);font-size:14px}
+.zp h3{font:600 17px/1.2 var(--disp);letter-spacing:-.02em;margin:4px 22px 6px 0}
+.zp .big{font:600 34px/1 var(--disp);letter-spacing:-.02em}
+.zp .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--line);color:var(--ink2)}
+.zp .row b{color:var(--ink)}
+.zp .chips{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;border-top:1px solid var(--line)}
+.gtag{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(20,15,45,.05);color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.gtag i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.zp-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.monitor{position:absolute;right:12px;top:12px;width:290px;border-radius:21px;background:var(--ink);color:var(--paper);padding:14px 16px;z-index:6;animation:mon 1.1s infinite}
+.monitor b{display:block;font:700 30px/1 var(--disp);letter-spacing:-.01em;margin:6px 0}
+.monitor p{font-size:12.5px;color:#d9d6e8;margin-bottom:6px}
+@keyframes mon{0%,100%{box-shadow:0 0 0 2px var(--alert),0 20px 50px -15px rgba(217,73,58,.7)}50%{box-shadow:0 0 0 2px rgba(217,73,58,.25),0 20px 50px -15px rgba(217,73,58,.25)}}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--alert);color:#fff;font:600 13px var(--sans);padding:8px 18px;border-radius:999px;display:none;box-shadow:0 10px 30px -10px rgba(217,73,58,.8);z-index:7;white-space:nowrap}
+
+/* teams */
+.sub{min-width:0;overflow:hidden}
+.chain{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain b{color:var(--ink)}
+.chain .arr{color:#b9b6c8}
+.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:auto;min-height:0}
+.teams.one{grid-template-columns:1fr}
+.tt{position:relative;overflow:hidden;border-radius:16px;padding:8px 12px 10px;background:rgba(255,255,255,.55);border:1px solid var(--line);cursor:pointer;min-width:0;transition:background .15s}
+.tt:hover{background:rgba(255,255,255,.85)}
+.tt.on{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.tt .t1{display:flex;align-items:center;gap:7px;font:600 13.5px/1.2 var(--disp);letter-spacing:-.01em;white-space:nowrap;min-width:0}
+.tt .t1 .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tt .t2{display:flex;align-items:center;gap:6px}
+.tt .t2 .ld{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tt.yellow{background:rgba(255,247,232,.9);border-color:rgba(232,164,79,.45)}
+.tt.red{background:rgba(255,241,239,.95);border-color:rgba(217,73,58,.5)}
+.zd{width:9px;height:9px;border-radius:50%;flex:none;background:var(--ok)}
+.zd.yellow{background:var(--flare)}.zd.red{background:var(--alert);box-shadow:0 0 0 3px rgba(217,73,58,.2)}.zd.base{background:#c9c6d6}
+.tt .t1 .n{font:500 11px var(--mono);color:var(--ink3)}
+.tt .dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff}
+.tt .t2{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tt .zs{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.zchip{font:600 10px/1.4 var(--mono);letter-spacing:.04em;padding:1px 7px;border-radius:999px;background:rgba(46,154,104,.12);color:var(--okt)}
+.zchip.yellow{background:rgba(232,164,79,.22);color:var(--flaret)}
+.zchip.red{background:var(--alert);color:#fff}
+.zchip.base{background:rgba(20,15,45,.06);color:var(--ink2)}
+.ack{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(20,15,45,.06);overflow:hidden}
+.ack i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.glist{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.glist .gtag{cursor:pointer}
+.glist .gtag:hover{background:rgba(20,15,45,.1)}
+.glist .gtag em{font-style:normal;color:var(--ink3)}
+
+/* feed */
+.scroll{overflow:auto;min-height:0;flex:1}
+.lg{display:grid;grid-template-columns:40px 10px 1fr;gap:6px;align-items:baseline;font-size:12.3px;padding:4px 0;border-bottom:1px solid var(--line);color:var(--ink2)}
+.lg .t{font:500 10.5px var(--mono);color:var(--ink3)}
+.lg .d{width:7px;height:7px;border-radius:50%;display:inline-block}
+.lg.org .x{color:var(--ink);font-weight:500}
+.act{border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--line);padding:7px 10px;margin-bottom:6px;font-size:12.3px;color:var(--ink2)}
+.act .top{display:flex;align-items:center;gap:8px;min-width:0}
+.act .top .x{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.act .top b{font:600 12px var(--mono);color:var(--ink)}
+.act .bar{height:4px;background:rgba(20,15,45,.07);border-radius:4px;margin-top:6px;overflow:hidden}
+.act .bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.act .miss{color:var(--flaret);font-size:11.5px;margin-top:3px}
+.act.stop{background:var(--ink);color:#e9e7f3;border-color:var(--ink)}
+.act.stop b{color:#fff}
+.empty{color:var(--ink3);font-size:12.5px;padding:8px 2px}
+
+/* chat */
+.chatcard{padding:14px 0 14px}
+.chatcard .card-h{padding:0 18px}
+.hlogo{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;border:1px solid var(--line);flex:none}
+.hlogo svg{width:26px;height:16px}
+#chat{flex:1;overflow:auto;padding:4px 14px 8px;min-height:0}
+.m{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}
+.m .av{width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;border:1px solid var(--line);margin-top:2px}
+.m .av svg{width:18px;height:11px}
+.m .b{background:rgba(255,255,255,.66);border:1px solid rgba(20,15,45,.06);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;color:var(--ink2);min-width:0}
+.m .b b{color:var(--ink)}
+.m .tm{font:500 10px var(--mono);color:var(--ink3);margin-left:6px;white-space:nowrap}
+.m.u{justify-content:flex-end}
+.m.u .b{background:var(--ink);color:var(--paper);border-color:var(--ink);border-radius:16px 4px 16px 16px}
+.m .who{font:500 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px;text-align:right}
+.sc{background:rgba(255,255,255,.78);border:1px solid rgba(20,15,45,.07);border-radius:21px;padding:12px 14px 13px;margin:0 0 12px 32px;box-shadow:0 1px 2px rgba(20,15,45,.04)}
+.sc.critical{border:1.5px solid var(--alert);background:rgba(255,247,245,.95);box-shadow:0 10px 30px -12px rgba(217,73,58,.45)}
+.sc.done{opacity:.72}
+.sc .top{display:flex;align-items:center;gap:8px}
+.sc .ttl{font:600 16px/1.25 var(--disp);letter-spacing:-.015em;margin:7px 0 4px;color:var(--ink)}
+.sc .why{font-size:12.6px;color:var(--ink2)}
+.sc .why b{color:var(--ink)}
+.sc .acts{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.sc .acts div{background:rgba(20,15,45,.04);border-radius:11px;padding:6px 10px;font-size:12.3px;color:var(--ink)}
+.sc .acts .mut,.mut{color:var(--ink3)}
+.sc .row{display:flex;align-items:center;gap:6px;margin-top:11px}
+.sc .out{margin-top:9px;font-size:12.5px;font-weight:600;color:var(--okt)}
+.sc .out.no{color:var(--ink3);font-weight:500}
+.sc .chg{font-size:11.5px;color:var(--flaret);margin-top:7px}
+.sc .rec{color:var(--okt);font-weight:600}
+#chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px 0}
+#chips button{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ink2)}
+#chips button:hover{background:#fff;color:var(--ink)}
+#inbox{display:flex;gap:8px;padding:10px 14px 0}
+#in{flex:1;min-width:0;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:999px;padding:11px 16px;font:13.5px var(--sans);color:var(--ink);outline:none}
+#in:focus{border-color:var(--ink)}
+#send{width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 18px var(--sans);flex:none}
+#send:hover{background:#241d4d}
+.help{font-size:12.5px}
+.help div{margin:3px 0 8px}
+.help code,.m code{background:rgba(20,15,45,.06);padding:2px 7px;border-radius:7px;font:500 11.5px var(--mono);color:var(--ink);cursor:pointer;display:inline-block;margin:2px 0}
+.help code:hover,.m code:hover{background:rgba(20,15,45,.12)}
+
+/* guard phone */
+#guardView{display:none;min-height:0}
+#app.guard .kpis,#app.guard .main{display:none}
+#app.guard #guardView{display:grid;grid-template-columns:minmax(0,1fr) 360px minmax(0,1fr);gap:36px;align-items:center;padding:0 8px;min-height:0}
+.gv-explain h2{font:600 34px/1.05 var(--disp);letter-spacing:-.03em;margin:8px 0 12px;white-space:normal}
+.gv-explain p,.gv-explain li{color:var(--ink2);font-size:14px}
+.gv-explain ul{margin:10px 0 0 18px}
+.gv-explain li{margin:7px 0}
+.phone{height:min(100%,720px);background:var(--ink);border-radius:50px;padding:11px;box-shadow:0 40px 80px -30px rgba(20,15,45,.55)}
+.screen{height:100%;border-radius:40px;background:linear-gradient(180deg,#fbfbfa,#f0f0ee);display:flex;flex-direction:column;overflow:hidden}
+.sbar{display:flex;justify-content:space-between;padding:13px 24px 6px;font:600 11px var(--mono);color:var(--ink2)}
+.pid{padding:4px 18px 10px}
+.pid .nm{font:600 22px/1.15 var(--disp);letter-spacing:-.02em}
+.pid .sb{font-size:12px;color:var(--ink3)}
+.zbig{margin-top:10px;border-radius:18px;padding:10px 13px;font-size:12.5px}
+.zbig b{display:block;font:600 17px var(--disp);letter-spacing:-.01em}
+.zbig.green{background:rgba(46,154,104,.13);color:var(--okt)}
+.zbig.yellow{background:rgba(232,164,79,.22);color:var(--flaret)}
+.zbig.red{background:var(--alert);color:#fff}
+.pcards{flex:1;overflow:auto;padding:2px 14px 4px}
+.pc{background:#fff;border-radius:18px;padding:12px;margin-bottom:8px;border:1px solid var(--line);font-size:12.5px}
+.pc.crit{border:1.5px solid var(--alert)}
+.pc .h{font:600 14px/1.25 var(--disp);margin-bottom:6px}
+.pc .l{display:grid;grid-template-columns:62px 1fr;gap:6px;margin:3px 0;color:var(--ink2)}
+.pc .l span:first-child{font:500 9.5px var(--mono);letter-spacing:.16em;color:var(--ink3);padding-top:3px}
+.pc button{width:100%;margin-top:10px;padding:11px;border-radius:999px;background:var(--ink);color:#fff;font:600 14px var(--sans)}
+.pc .ok{margin-top:8px;color:var(--okt);font-weight:600;text-align:center}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 18px}
+.pbtns button{padding:11px 12px;border-radius:18px;font:600 13.5px/1.2 var(--sans);text-align:left}
+.pbtns button small{display:block;font:500 9.5px var(--mono);letter-spacing:.1em;opacity:.8;margin-top:3px;text-transform:uppercase}
+.gv-flow{max-height:100%;overflow:auto}
+.fi{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.fi .st{font-size:12.3px;color:var(--ink3);margin-top:3px}
+.fi .st.y{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="glass hdr">
+    <div class="logo" id="logo"></div>
+    <div class="brand"><span class="eyebrow">Houston · Command</span><h1>Beach, Please! 2027 · Costinești, RO</h1></div>
+    <span class="tag-sim">Simulare</span>
+    <div class="grow"></div>
+    <label class="rolebox"><span class="eyebrow">Vezi ca</span><select id="role"></select></label>
+    <div class="menu" id="demoMenu"><button class="btn btn-white" id="demoBtn">Scenarii demo</button><div class="drop" id="demoDrop"></div></div>
+    <span class="pill ok" id="statusPill">Totul ok</span>
+    <div class="clockbox">
+      <div class="clocksub"><span class="eyebrow" id="day">SÂM</span><div class="seg mini" id="speed"><button data-s="0" title="Pauză">❚❚</button><button data-s="1">1×</button><button data-s="20" class="on">20×</button><button data-s="60">60×</button></div></div>
+      <span class="clock" id="clock">22:40</span>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="main">
+    <div class="col-left">
+      <div class="glass card">
+        <div class="card-h"><h2>Harta live</h2><span class="pill ok">Live</span><span class="eyebrow hint">click pe o zonă</span><div class="grow"></div><div class="seg" id="layers"></div></div>
+        <div class="map-wrap" id="center">
+          <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="legend" id="legend"></div>
+          <div class="mapbtns"><button id="zin" title="Mărește">+</button><button id="zout" title="Micșorează">−</button><button id="zreset" title="Toată harta">⤢</button></div>
+          <div id="zonePanel"></div>
+          <div id="monitor"></div>
+          <div class="toast" id="toast"></div>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="glass card" id="teamsCard">
+          <div class="card-h"><h2>Echipe</h2><div class="sub" id="teamsSub"></div><div class="grow"></div><div class="menu" id="powerMenu"><button class="btn btn-white sm" id="powerBtn">Cine aprobă ce</button><div class="drop up" id="powerDrop"></div></div></div>
+          <div class="teams" id="teams"></div>
+        </div>
+        <div class="glass card" id="feedCard">
+          <div class="card-h"><div class="seg" id="feedTabs"><button data-tab="active" class="on">Acum</button><button data-tab="log">Jurnal</button></div><div class="grow"></div><button class="btn-text" id="logExport">Descarcă jurnalul</button></div>
+          <div class="scroll" id="feed"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="glass card chatcard" id="right">
+      <div class="card-h"><div class="hlogo" id="hlogo"></div><div style="min-width:0"><h2>Houston</h2><div class="eyebrow" id="chatSub">propune · tu decizi</div></div><div class="grow"></div><span class="pill ok" id="pend">la zi</span></div>
+      <div id="chat"></div>
+      <div id="chips"></div>
+      <form id="inbox" autocomplete="off"><input id="in" placeholder="Scrie scurt: da · nu · da dar 3 paznici · status"><button id="send" type="submit" title="Trimite">↑</button></form>
+    </aside>
+  </section>
+
+  <section id="guardView"></section>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   HOUSTON COMMAND · prototip funcțional (date SIMULATE, nume fictive)
+   Coordonatele hărții sunt în pixelii hărții oficiale NIBIRU 2026 (3840×2016).
+   ===================================================================== */
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Inside Houston (/security), public messages approved here also go to the room's LED wall,
+// stage screens and phones: the page around this frame turns them into sent Houston messages.
+const toHouston = data => { if (window.parent !== window) window.parent.postMessage({ source: "houston-command", ...data }, location.origin); };
+const hhmm = t => { const m = ((Math.floor(t) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const sign = v => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v));
+const sumN = arr => arr.reduce((s, m) => s + m.n, 0);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function interp(c, t) {
+  if (t <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) if (t <= c[i][0]) { const [t0, v0] = c[i - 1], [t1, v1] = c[i]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0); }
+  return c[c.length - 1][1];
+}
+let _s = 12345; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
+
+// ---------- static data ----------
+const ZONES = {
+  Z1:  { name: "Poarta 1 · intrare + top-up", short: "Poarta 1", c: [1559, 427], r: 115, minG: 4, team: "C",
+         curve: [[1320, 45], [1360, 52], [1372, 66], [1382, 82], [1395, 90], [1415, 74], [1440, 45], [1490, 25], [1505, 40], [1515, 82], [1530, 74], [1560, 35]] },
+  Z10: { name: "Exterior P1 · gară, parcare, autobuz", short: "Exterior P1", c: [1240, 470], r: 140, minG: 3, team: "C", lb: 1,
+         curve: [[1320, 35], [1380, 45], [1420, 30], [1500, 22], [1505, 60], [1515, 90], [1540, 75], [1570, 40]] },
+  Z2:  { name: "Poarta 2 · intrare dinspre stațiune", short: "Poarta 2", c: [3387, 1786], r: 110, minG: 4, team: "A",
+         curve: [[1320, 35], [1380, 50], [1420, 45], [1440, 30], [1500, 25], [1505, 60], [1515, 86], [1540, 60], [1570, 30]] },
+  Z3:  { name: "NIBIRU Arena · fața scenei", short: "Arena", c: [2590, 1490], r: 200, minG: 6, team: "A",
+         curve: [[1320, 38], [1360, 44], [1390, 52], [1400, 58], [1408, 70], [1416, 82], [1425, 90], [1440, 92], [1480, 90], [1500, 82], [1505, 45], [1520, 15]] },
+  Z4:  { name: "Central Stage · fața scenei", short: "Central Stage", c: [3170, 770], r: 170, minG: 5, team: "B",
+         curve: [[1320, 58], [1360, 56], [1380, 50], [1420, 45], [1440, 58], [1470, 72], [1500, 66], [1530, 50], [1560, 30]] },
+  Z5:  { name: "Food court + Piațeta NIBIRU", short: "Food court", c: [2880, 1000], r: 200, minG: 3, team: "D",
+         curve: [[1320, 50], [1360, 52], [1380, 48], [1420, 38], [1440, 45], [1500, 62], [1510, 80], [1530, 55]] },
+  Z6:  { name: "Aleea de nord · mâncare + WC", short: "Aleea nord", c: [2650, 600], r: 140, minG: 2, team: "D",
+         curve: [[1320, 48], [1360, 50], [1380, 56], [1420, 40], [1500, 52], [1520, 45]] },
+  Z7:  { name: "Berăria NIBIRU · WC · punct medical", short: "Berăria", c: [1760, 760], r: 140, minG: 2, team: "E",
+         curve: [[1320, 42], [1360, 46], [1400, 56], [1440, 52], [1500, 64], [1530, 40]] },
+  Z8:  { name: "Atracții · Parc de distracții", short: "Atracții", c: [2074, 560], r: 140, minG: 2, team: "E",
+         curve: [[1320, 55], [1360, 45], [1400, 30], [1440, 20], [1500, 15]] },
+  Z9:  { name: "Coridorul de est · Arena ↔ Central", short: "Coridor est", c: [3260, 1180], r: 125, minG: 2, team: "B",
+         curve: [[1320, 35], [1380, 48], [1410, 58], [1440, 50], [1500, 70], [1510, 84], [1530, 50]] },
+  WEST:{ name: "Pajiștea din vest · zonă tampon", short: "Pajiștea vest", c: [1990, 1410], r: 270, minG: 2, team: "E",
+         curve: [[1320, 20], [1400, 25], [1500, 30], [1510, 45], [1540, 25]] },
+  BAZA:{ name: "Bază pază · rezerva de intervenție", short: "rezervă", c: [2440, 1130], r: 70, minG: 0, team: "R", crowd: false },
+};
+const CROWD = Object.keys(ZONES).filter(id => ZONES[id].crowd !== false);
+const TEAMS = {
+  A: { name: "Echipa A · Arena", lead: "Andrei Pop", zones: ["Z3", "Z2"], hex: "#3f88c5", radio: 4 },
+  B: { name: "Echipa B · Central Stage", lead: "Cristina Dobre", zones: ["Z4", "Z9"], hex: "#7b61ff", radio: 5 },
+  C: { name: "Echipa C · Porți", lead: "Vlad Stan", zones: ["Z1", "Z10"], hex: "#14a3b8", radio: 2 },
+  D: { name: "Echipa D · Food & nord", lead: "Ioana Matei", zones: ["Z5", "Z6"], hex: "#d6409f", radio: 6 },
+  E: { name: "Echipa E · Vest & atracții", lead: "George Lungu", zones: ["Z7", "Z8", "WEST"], hex: "#b07a3c", radio: 7 },
+  R: { name: "Echipa R · Rezervă", lead: "Dan Ilie", zones: ["BAZA"], hex: "#140f2d", radio: 1 },
+};
+const INITIAL = { A: { Z3: 6, Z2: 3 }, B: { Z4: 5, Z9: 2 }, C: { Z1: 4, Z10: 3 }, D: { Z5: 3, Z6: 2 }, E: { Z7: 2, Z8: 3, WEST: 2 }, R: { BAZA: 5 } };
+const NAMES = ["Alex M.", "Bogdan R.", "Cosmin T.", "Darius V.", "Eduard N.", "Florin S.", "Gabriel D.", "Horia C.", "Ionuț B.", "Lucian F.",
+  "Marius G.", "Nicu A.", "Ovidiu P.", "Paul Z.", "Răzvan I.", "Sorin L.", "Tudor H.", "Valentin E.", "Adi O.", "Bianca M.",
+  "Carmen V.", "Diana P.", "Irina R.", "Ana T.", "Iulia S.", "Larisa N.", "Maria C.", "Oana D.", "Raluca B.", "Simona F.",
+  "Ștefan G.", "Teodor A.", "Victor U.", "Cătălin J.", "Dragoș K.", "Emil T.", "Laurențiu Ș.", "Mihai O.", "Robert I.", "Sebastian A."];
+const CHAIN = { safety: "Elena Vasile", chief: "Radu Marin" };
+const SCREENS = {
+  "S-OUT": { name: "Ecran exterior P1", zone: "Z10", p: [1290, 390] },
+  "S-P1":  { name: "Ecran Poarta 1", zone: "Z1", p: [1640, 470] },
+  "S-P2":  { name: "Ecran Poarta 2", zone: "Z2", p: [3320, 1720] },
+  "S-AL":  { name: "Arena · ecrane stânga", zone: "Z3", p: [2400, 1665] },
+  "S-AC":  { name: "Arena · ecranul central", zone: "Z3", p: [2590, 1625] },
+  "S-AR":  { name: "Arena · ecrane dreapta", zone: "Z3", p: [2780, 1665] },
+  "S-B":   { name: "Central Stage · ecrane", zone: "Z4", p: [3420, 720] },
+  "S-FC":  { name: "Ecran Piațeta", zone: "Z5", p: [2880, 1090] },
+  "S-N":   { name: "Ecran aleea de nord", zone: "Z6", p: [2660, 515] },
+  "S-C":   { name: "Ecran Berăria", zone: "Z7", p: [1800, 680] },
+};
+const STAGE_OF = { Z3: "A", Z4: "B" };
+const STAGE_SCREENS = { A: ["S-AL", "S-AC", "S-AR"], B: ["S-B"] };
+const TPL = {
+  gate1: { ro: "Poarta 1: ~20 min. Încarcă din aplicație și sari peste coada de top-up.", en: "Gate 1: ~20 min. Top up in the app and skip the queue.", de: "Tor 1: ~20 Min. In der App aufladen und die Schlange überspringen.", bg: "Порта 1: ~20 мин. Заредете в приложението и пропуснете опашката.", hu: "1-es kapu: ~20 perc. Tölts fel az appban, és hagyd ki a sort." },
+  gate2: { ro: "Poarta 2: ~15 min. Top-up rapid din aplicație.", en: "Gate 2: ~15 min. Quick top-up in the app." },
+  arenaSide: { ro: "Mai e loc în lateral → partea dreaptă.", en: "More room on the side → right.", de: "Mehr Platz seitlich → rechts.", bg: "Има място отстрани → вдясно.", hu: "Oldalt több a hely → jobbra." },
+  centralBack: { ro: "Mai e loc în spate, spre Lidl ↗", en: "More room at the back, towards Lidl ↗" },
+  food: { ro: "Mâncare fără coadă: aleea de nord, standurile 7–13.", en: "No queue for food: north alley, stalls 7–13." },
+  food2: { ro: "Mâncare fără coadă: Piațeta, 2 min de mers.", en: "No queue for food: the Piazza, 2 min walk." },
+  wc: { ro: "WC fără coadă: lângă Arena (VIP), 4 min de mers.", en: "No queue toilets: next to the Arena (VIP), 4 min walk." },
+  corridor: { ro: "Spre Central Stage: prin pajiștea din vest, 6 min.", en: "To Central Stage: via the west lawn, 6 min." },
+  out: { ro: "Spre gară și parcare: aleea din stânga, fără grabă.", en: "To the station and parking: left path, no rush." },
+  pause: { ro: "Pauză scurtă. Faceți un pas înapoi. Ajutați-l pe cel de lângă voi.", en: "Short pause. Take a step back. Help the person next to you.", de: "Kurze Pause. Einen Schritt zurück. Helft eurem Nachbarn.", bg: "Кратка пауза. Направете крачка назад. Помогнете на човека до вас.", hu: "Rövid szünet. Lépj egyet hátra. Segíts a melletted állónak." },
+  exitL: { ro: "Gară · Parcare · Autobuz ← Poarta 1", en: "Train · Parking · Bus ← Gate 1", de: "Zug · Parken · Bus ← Tor 1", bg: "Влак · Паркинг · Автобус ← Порта 1", hu: "Vonat · Parkoló · Busz ← 1-es kapu" },
+  exitR: { ro: "Stațiune · Taxi → Poarta 2", en: "Town · Taxi → Gate 2", de: "Ort · Taxi → Tor 2", bg: "Курорт · Такси → Порта 2", hu: "Város · Taxi → 2-es kapu" },
+  exitC: { ro: "Mulțumim! Ieșiți după destinație: ← Poarta 1 · Poarta 2 →", en: "Thank you! Exit by destination: ← Gate 1 · Gate 2 →", de: "Danke! Ausgang nach Ziel: ← Tor 1 · Tor 2 →", bg: "Благодарим! Изход според посоката: ← Порта 1 · Порта 2 →", hu: "Köszönjük! Kijárat úti cél szerint: ← 1-es kapu · 2-es kapu →" },
+  evac: { ro: "Vă rugăm să vă deplasați calm spre pajiștea din vest. Urmați indicațiile staff-ului.", en: "Please move calmly to the west lawn. Follow the staff." },
+};
+const REDIRECT = {
+  Z1: { screens: ["S-OUT"], tpl: "gate1", staff: "Deschideți banda de rezervă la top-up. Dirijați spre casele 3–4." },
+  Z2: { screens: ["S-P2"], tpl: "gate2", staff: "Deschideți banda de rezervă. Verificați coada din stradă." },
+  Z3: { screens: ["S-AL", "S-AR"], tpl: "arenaSide", staff: "Opriți accesul în fața scenei. Deschideți culoarul lateral dreapta." },
+  Z4: { screens: ["S-B"], tpl: "centralBack", staff: "Opriți accesul în față. Dirijați spre spate, lângă Lidl." },
+  Z5: { screens: ["S-FC"], tpl: "food", staff: "Dirijați spre aleea de nord. Țineți inelul liber." },
+  Z6: { screens: ["S-N"], tpl: "food2", staff: "Dirijați spre Piațetă. Țineți aleea liberă." },
+  Z7: { screens: ["S-C"], tpl: "wc", staff: "Coadă la WC: dirijați spre WC Arena." },
+  Z9: { screens: ["S-AR", "S-B"], tpl: "corridor", staff: "Coridorul de est e plin: dirijați prin pajiștea din vest." },
+  Z10: { screens: ["S-OUT"], tpl: "out", staff: "Fluidizați spre gară. Nimeni nu merge pe lângă calea ferată." },
+};
+const RANK = { guard: 0, lead: 1, chief: 2, org: 3 };
+const RANK_NAME = ["Paznic", "Șef echipă", "Șef pază", "Organizator"];
+const RANK_KEY = ["guard", "lead", "chief", "org"];
+const DELEG = { movesTeam: "Mutări în aceeași echipă", movesCross: "Mutări între echipe", staffAll: "Mesaje către toată paza", publicMsg: "Mesaje publice pe ecrane", stopShow: "Oprire / reluare show" };
+const SEVR = { info: 0, yellow: 1, red: 2, critical: 3 };
+const SEV_NAME = { info: "INFO", yellow: "GALBEN", red: "ROȘU", critical: "CRITIC" };
+const LVL_COL = { green: "#2e9a68", yellow: "#e8a44f", red: "#d9493a" };
+const REPORTS = {
+  crowd:   { label: "Aglomerat", icon: "🟡", bg: "rgba(232,164,79,.22)", fg: "#8a520f", sub: "presiune în zonă" },
+  crush:   { label: "Persoane căzute", icon: "🔴", bg: "#d9493a", fg: "#ffffff", sub: "CRUSH" },
+  medical: { label: "Medical", icon: "➕", bg: "rgba(63,136,197,.15)", fg: "#235b8c", sub: "cineva are nevoie" },
+  fight:   { label: "Conflict", icon: "⚠️", bg: "rgba(196,110,40,.16)", fg: "#8f4a12", sub: "bătaie / scandal" },
+  fire:    { label: "Fum / foc", icon: "🔥", bg: "rgba(217,73,58,.13)", fg: "#a8281c", sub: "evacuare locală" },
+  resolved:{ label: "Rezolvat", icon: "✅", bg: "rgba(46,154,104,.15)", fg: "#1f6e4a", sub: "închide incidentul" },
+};
+
+// ---------- state ----------
+let S;
+function init() {
+  _s = 12345;
+  S = {
+    t: 1360, speed: 20, autoEvents: true,
+    role: "org", roleTeam: null, roleGuard: null,
+    th: { yellow: 60, red: 80, trend: 15 },
+    deleg: { movesTeam: "lead", movesCross: "chief", staffAll: "chief", publicMsg: "org", stopShow: "org" },
+    z: {}, guards: [], med: [], sugs: [], orders: [], pub: {}, reports: [], incidents: [], log: [], chat: [], scheduled: [],
+    show: { A: { name: "NIBIRU Arena", state: "live", ends: 1500, zone: "Z3" }, B: { name: "Central Stage", state: "live", ends: 1590, zone: "Z4" } },
+    cool: {}, flags: {}, undo: null, seq: { S: 0, O: 0, R: 0 }, detailLog: false, expanded: { A: true },
+    layers: { crowd: true, guards: true, screens: true, inc: true, official: false }, selZone: null, forcedMiss: false, acc: 0,
+  };
+  for (const id in ZONES) S.z[id] = { pct: 0, offset: 0, trend: 0, hist: [], ph: rnd() * 6.28 };
+  resetCrowd();
+  let k = 0;
+  for (const [team, dist] of Object.entries(INITIAL)) for (const [zone, n] of Object.entries(dist)) for (let i = 0; i < n; i++) {
+    S.guards.push({ id: "g" + (k + 1), name: NAMES[k], team, zone, status: "post", since: 1260, pos: null, tgt: null });
+    k++;
+  }
+  S.guards.filter(g => g.zone === "Z8").slice(0, 2).forEach(g => g.since = 1170);   // tură lungă: rotație pe la 00:00
+  for (const id in ZONES) layoutZone(id, true);
+  S.med = [
+    { id: "M1", name: "Echipaj medical 1", home: [1613, 953], pos: [1613, 953], tgt: [1613, 953], busy: null },
+    { id: "M2", name: "Echipaj medical 2", home: [3300, 1600], pos: [3300, 1600], tgt: [3300, 1600], busy: null },
+  ];
+  S.script = [
+    { at: 1392, done: false, run: () => scriptReport("Z8", "medical") },
+    { at: 1432, done: false, run: () => scriptReport("Z3", "crush") },
+  ];
+  log("sys", "Houston pornit. 11 zone, 40 de paznici în 6 echipe, 10 ecrane, 2 echipaje medicale.");
+}
+function resetCrowd() {
+  for (const id of CROWD) {
+    const z = S.z[id], c = ZONES[id].curve;
+    z.offset = 0; z.hist = [];
+    for (let m = Math.floor(S.t) - 15; m <= Math.floor(S.t); m++) z.hist.push([m, interp(c, m)]);
+    z.pct = interp(c, S.t); z.lastMin = Math.floor(S.t); z.trend = z.pct - interp(c, S.t - 10);
+  }
+}
+
+// ---------- derived ----------
+function level(id) { const z = S.z[id]; if (ZONES[id].crowd === false) return "green"; if (z.pct >= S.th.red) return "red"; if (z.pct >= S.th.yellow || z.trend >= S.th.trend) return "yellow"; return "green"; }
+const assigned = id => S.guards.filter(g => g.zone === id && g.status !== "break").length;
+const available = id => S.guards.filter(g => g.zone === id && g.status === "post");
+function need(id) { const Z = ZONES[id]; if (Z.crowd === false) return 0; return Math.max(Z.minG, Math.ceil(Z.minG * (0.55 + S.z[id].pct / 100))); }
+const guardById = id => S.guards.find(g => g.id === id);
+const teamOfZone = id => ZONES[id].team;
+function actor() {
+  if (S.role === "org") return { rank: 3, name: "Organizator", key: "org" };
+  if (S.role === "chief") return { rank: 2, name: CHAIN.chief + " (șef pază)", key: "chief" };
+  if (S.role === "lead") return { rank: 1, name: TEAMS[S.roleTeam].lead + " (șef echipa " + S.roleTeam + ")", key: "lead", team: S.roleTeam };
+  return { rank: 0, name: guardById(S.roleGuard).name, key: "guard", team: guardById(S.roleGuard).team };
+}
+
+// ---------- layout of guards inside zones ----------
+function layoutZone(id, instant) {
+  const Z = ZONES[id];
+  const list = S.guards.filter(g => g.zone === id).sort((a, b) => +a.id.slice(1) - +b.id.slice(1));
+  list.forEach((g, k) => {
+    const a = k * 2.39996 + Z.c[0] * 0.013;
+    const rad = Z.r * (0.25 + 0.5 * ((k * 0.618034) % 1));
+    g.tgt = [Z.c[0] + Math.cos(a) * rad, Z.c[1] + Math.sin(a) * rad * 0.85];
+    if (instant || !g.pos) g.pos = [...g.tgt];
+  });
+}
+
+// ---------- logging & chat ----------
+function log(lvl, text, extra = {}) { S.log.push({ t: S.t, lvl, text, ...extra }); if (S.log.length > 500) S.log.shift(); dirty(); }
+function say(html, scope = {}) { S.chat.push({ who: "h", html, t: S.t, rank: scope.rank ?? 1, team: scope.team ?? null }); dirty("chat"); }
+function userSay(text) { const a = actor(); S.chat.push({ who: "u", html: esc(text), t: S.t, by: a.name, rank: a.rank, team: a.team ?? null, mine: S.role + (S.roleTeam || "") }); dirty("chat"); }
+
+// ---------- simulation step ----------
+function step(dt) {
+  S.t += dt;
+  // crowd
+  for (const id of CROWD) {
+    const z = S.z[id], base = interp(ZONES[id].curve, S.t);
+    const wob = 2 * Math.sin(S.t / 3 + z.ph) + 1.2 * Math.sin(S.t / 1.3 + z.ph * 2);
+    let extra = z.offset;
+    const st = STAGE_OF[id];
+    if (st && S.show[st].state === "paused") extra -= 22;
+    const target = clamp(base + wob + extra, 3, 112);
+    z.pct += (target - z.pct) * Math.min(1, dt * 0.7);
+    z.offset *= Math.exp(-dt / 25);
+    const m = Math.floor(S.t);
+    if (m !== z.lastMin) { z.hist.push([m, z.pct]); z.lastMin = m; if (z.hist.length > 40) z.hist.shift(); }
+    const old = z.hist.find(h => h[0] >= m - 10);
+    z.trend = old ? z.pct - old[1] : 0;
+  }
+  // movement
+  const sp = 170 * dt;
+  for (const u of [...S.guards, ...S.med]) {
+    const d = dist(u.pos, u.tgt);
+    if (d > 2) { const k = Math.min(1, (u === u && u.id && u.id[0] === "M" ? sp * 1.4 : sp) / d); u.pos = [u.pos[0] + (u.tgt[0] - u.pos[0]) * k, u.pos[1] + (u.tgt[1] - u.pos[1]) * k]; }
+    else if (u.status === "moving") { u.status = "post"; dirty(); }
+  }
+  // scheduled actions and demo script
+  for (const s of S.scheduled) if (!s.done && S.t >= s.at) { s.done = true; s.run(); }
+  for (const s of S.script) if (!s.done && S.t >= s.at) { s.done = true; if (S.autoEvents) s.run(); }
+  // acknowledgements
+  for (const o of S.orders) for (const r of o.rcpt) if (!o.acks[r.id] && r.ackAt <= S.t) { o.acks[r.id] = S.t; dirty(); }
+  // public messages expiring
+  for (const k in S.pub) if (S.pub[k].until && S.t >= S.pub[k].until) { log("sys", `Mesajul de pe ${SCREENS[k].name} a expirat.`); delete S.pub[k]; }
+  // shows ending
+  for (const k in S.show) { const sh = S.show[k]; if (sh.state === "live" && S.t >= sh.ends) { sh.state = "ended"; log("org", `${sh.name}: show încheiat.`); } }
+  // incidents timeout
+  S.incidents = S.incidents.filter(i => !i.closed && S.t - i.t < 20);
+  S.acc += dt;
+  if (S.acc >= 0.25) { S.acc = 0; evaluate(); }
+}
+
+// ---------- Houston engine: analysis + proposals ----------
+const openSug = key => S.sugs.find(s => s.key === key && s.status === "pending");
+const cooled = key => (S.cool[key] || 0) > S.t;
+const pendingCount = () => S.sugs.filter(s => s.status === "pending").length;
+function hasPub(screens) { return screens.some(s => S.pub[s]); }
+
+function evaluate() {
+  for (const id of CROWD) {
+    const lv = level(id), key = "zone:" + id, open = openSug(key);
+    if (open) {
+      if (lv === "green" && S.t - open.t > 2) expire(open, "zona a revenit la verde");
+      else if (SEVR[lv] > SEVR[open.sev]) upgrade(open, zoneSug(id, lv));
+      continue;
+    }
+    if (lv === "green" || cooled(key)) continue;
+    const def = need(id) - assigned(id);
+    const wantsRedirect = lv === "red" && REDIRECT[id] && !hasPub(REDIRECT[id].screens) && !(STAGE_OF[id] && S.show[STAGE_OF[id]].state === "paused");
+    if (def <= 0 && !wantsRedirect) continue;
+    if (pendingCount() >= 4 && lv !== "red") continue;
+    propose(zoneSug(id, lv));
+  }
+  // persoane căzute: 2 raportări în 90 s
+  for (const id of CROWD) {
+    const cr = S.reports.filter(r => r.zone === id && r.type === "crush" && S.t - r.t <= 1.5);
+    const key = "crush:" + id;
+    if (cr.length >= 2 && !openSug(key) && !cooled(key)) propose(crushSug(id, cr));
+  }
+  // ordine neconfirmate → escaladare automată la șeful de echipă (regulă)
+  for (const o of S.orders) if (!o.escalated && !o.revoked && S.t - o.t >= 1.5) {
+    o.escalated = true;
+    const miss = o.rcpt.filter(r => !o.acks[r.id] && r.kind === "guard" && r.id !== S.roleGuard);
+    if (!miss.length) continue;
+    const byTeam = {};
+    miss.forEach(r => (byTeam[r.team] = byTeam[r.team] || []).push(r));
+    for (const [team, rs] of Object.entries(byTeam)) {
+      const names = rs.map(r => r.name).join(", ");
+      say(`⏱ <b>${esc(names)}</b> n-a confirmat ordinul ${o.id} în 90 s. Regula de escaladare: am anunțat-o pe/l pe <b>${TEAMS[team].lead}</b> (șef echipa ${team}) să-l caute pe stația radio, canal ${TEAMS[team].radio}.`, { rank: 1, team });
+      log("lead", `${o.id}: ${names} fără confirmare → escaladat la ${TEAMS[team].lead}.`, { team });
+      rs.forEach(r => r.ackAt = S.t + 0.6 + rnd() * 0.5);
+    }
+  }
+  // decizii critice nelăsate în așteptare
+  for (const s of S.sugs) if (s.status === "pending" && s.sev === "critical" && !s.escalated && S.t - s.t >= 1) {
+    s.escalated = true;
+    say(`⏱ ${s.id} așteaptă decizie de 60 s. Am trimis alerta și la <b>${CHAIN.safety}</b> (responsabil siguranță) și la <b>${CHAIN.chief}</b>. Nu execut nimic fără aprobare.`, { rank: 2 });
+    log("chief", `${s.id} fără decizie 60 s → escaladat la ${CHAIN.safety}.`);
+  }
+  // oboseală
+  const tired = S.guards.filter(g => g.status === "post" && S.t - g.since >= 270 && !g.tiredFlag);
+  if (tired.length && !openSug("fatigue") && !cooled("fatigue")) propose(fatigueSug(tired));
+  // plan de ieșire
+  if (S.t >= 1485 && S.t < 1500 && S.show.A.state === "live" && !S.flags.exitSug) { S.flags.exitSug = true; propose(exitSug()); }
+}
+
+function pickDonors(n, to, allowReserve) {
+  const res = []; let left = n;
+  const same = teamOfZone(to);
+  const cands = CROWD.filter(id => id !== to && level(id) === "green")
+    .map(id => ({ id, sur: Math.min(available(id).length, assigned(id) - need(id)), same: ZONES[id].team === same }))
+    .filter(c => c.sur > 0).sort((a, b) => (b.same - a.same) || (b.sur - a.sur));
+  const reserve = { id: "BAZA", sur: available("BAZA").length };
+  const order = allowReserve ? [reserve, ...cands] : [...cands, reserve];
+  for (const c of order) {
+    if (left <= 0) break;
+    if (c.id === "BAZA" && !allowReserve && res.length) break;
+    const k = Math.min(left, c.sur);
+    if (k > 0) { res.push({ n: k, from: c.id, to }); left -= k; }
+  }
+  return res;
+}
+
+function zoneSug(id, lv) {
+  const Z = ZONES[id], z = S.z[id];
+  const def = Math.max(0, need(id) - assigned(id));
+  const moves = def > 0 ? pickDonors(Math.min(def, lv === "red" ? 4 : 2), id, lv === "red") : [];
+  const R = REDIRECT[id];
+  const a = { moves, staff: [], pub: [], effect: null };
+  const stagePaused = STAGE_OF[id] && S.show[STAGE_OF[id]].state === "paused";
+  if (lv === "red" && R && !stagePaused) {
+    a.pub.push({ screens: R.screens, msg: TPL[R.tpl], until: 15 });
+    a.staff.push({ to: { zones: [id] }, sev: "red", what: `${Z.short}: ${Math.round(z.pct)}% din capacitate`, do: R.staff, until: "Până la «Revocat»" });
+    a.effect = { zone: id, delta: -14 };
+  } else {
+    a.staff.push({ to: { zones: [id] }, sev: lv, what: `${Z.short} se aglomerează (${Math.round(z.pct)}%, ${sign(z.trend)}% în 10 min)`, do: moves.length ? `Vin întăriri (+${sumN(moves)}). Țineți culoarele libere.` : "Țineți culoarele libere. Raportați orice presiune.", until: "15 min" });
+  }
+  const why = [`<b>${Z.short}</b>: ${Math.round(z.pct)}% din capacitate, ${sign(z.trend)}% în 10 min`, `Paznici: ${assigned(id)} din ${need(id)} necesari`];
+  if (moves.length) why.push("Iau oameni din: " + moves.map(m => m.from === "BAZA" ? "rezervă" : `${ZONES[m.from].short} (verde, ${Math.round(S.z[m.from].pct)}%)`).join(", "));
+  if (lv === "yellow") why.push(moves.some(m => m.from === "BAZA") ? "Nicio zonă verde nu are oameni în plus, așa că iau din rezervă." : "Rezerva o păstrez pentru roșu.");
+  if (lv === "red" && R) why.push("Publicul primește doar o instrucțiune, nu „zona e plină”.");
+  const title = lv === "red"
+    ? `${Z.short} în ROȘU: ${moves.length ? `+${sumN(moves)} paznici · ` : ""}${R && !stagePaused ? "redirecționare publică" : "alertă staff"}`
+    : `${Z.short} se aglomerează: ${moves.length ? `+${sumN(moves)} paznici` : "alertă staff"}`;
+  return { key: "zone:" + id, zone: id, sev: lv, title, why, actions: a };
+}
+
+function crushSug(id, reports) {
+  const Z = ZONES[id], st = STAGE_OF[id];
+  const names = [...new Set(reports.map(r => r.name))].join(", ");
+  const a = { moves: pickDonors(3, id, true), staff: [], pub: [], stop: null, med: nearestMed(id) };
+  if (st && S.show[st].state === "live") {
+    a.stop = st;
+    a.pub.push({ screens: STAGE_SCREENS[st], msg: TPL.pause, until: null });
+  }
+  a.staff.push({ to: { zones: [id] }, sev: "critical", what: `Persoane căzute în ${Z.short}`, do: "Opriți accesul în față. Scoateți oamenii peste barieră. Deschideți culoarul medical.", until: st ? "Până la «Reluare show»" : "Până la «Rezolvat»" });
+  return {
+    key: "crush:" + id, zone: id, sev: "critical",
+    title: a.stop ? `OPRIRE SHOW · ${S.show[st].name}: persoane căzute` : `Persoane căzute în ${Z.short}`,
+    why: [`${reports.length} raportări „persoane căzute” în 90 s (${esc(names)})`, `Aglomerare: ${Math.round(S.z[id].pct)}%`, "Regula: 2 raportări în 60–90 s ⇒ propun oprirea imediată. Decide un om."],
+    actions: a,
+  };
+}
+
+function fatigueSug(tired) {
+  const moves = [], breaks = tired.map(g => g.id);
+  const byZone = {};
+  tired.forEach(g => byZone[g.zone] = (byZone[g.zone] || 0) + 1);
+  let res = available("BAZA").length;
+  for (const [zone, n] of Object.entries(byZone)) { const k = Math.min(n, res); if (k > 0) { moves.push({ n: k, from: "BAZA", to: zone }); res -= k; } }
+  tired.forEach(g => g.tiredFlag = true);
+  return {
+    key: "fatigue", zone: tired[0].zone, sev: "info",
+    title: `Rotație: ${tired.length} ${tired.length === 1 ? "paznic are" : "paznici au"} peste 4h30 pe post`,
+    why: [tired.map(g => `${g.name} (${ZONES[g.zone].short}, din ${hhmm(g.since)})`).join(", "), "Oboseala scade atenția exact la vârful de după headliner."],
+    actions: { moves, breaks, staff: [] },
+  };
+}
+
+function exitSug() {
+  const at = 1495;
+  return {
+    key: "exit", zone: "Z3", sev: "yellow",
+    title: "Plan de ieșire: Arena se termină la 01:00",
+    why: ["Gara, parcarea și autobuzul sunt la Poarta 1, în partea opusă Arenei", "Fără plan, fluxurile se încrucișează în food court și pe coridorul de est", "Regula: ieșire după destinație, nu după poarta cea mai apropiată"],
+    actions: {
+      moves: [...pickDonors(2, "Z10", true), ...pickDonors(2, "Z2", true)],
+      staff: [{ to: { all: true }, sev: "yellow", what: "La 01:00 se termină Arena", do: "Ieșire după destinație: gară, parcare, autobuz → Poarta 1 prin pajiștea din vest. Stațiune, taxi → Poarta 2. Coridorul de est rămâne liber.", until: "01:40" }],
+      pub: [
+        { screens: ["S-AL"], msg: TPL.exitL, until: 30, at },
+        { screens: ["S-AR", "S-P2"], msg: TPL.exitR, until: 30, at },
+        { screens: ["S-AC", "S-FC"], msg: TPL.exitC, until: 30, at },
+        { screens: ["S-OUT"], msg: TPL.out, until: 30, at },
+      ],
+      effectAt: { at: 1500, list: [{ zone: "Z9", delta: -20 }, { zone: "Z5", delta: -14 }, { zone: "Z2", delta: -8 }] },
+    },
+  };
+}
+
+function nearestMed(zone) {
+  const c = ZONES[zone].c;
+  const free = S.med.filter(m => !m.busy).sort((a, b) => dist(a.pos, c) - dist(b.pos, c))[0];
+  return free ? { unit: free.id, to: zone } : null;
+}
+
+// ---------- required authority ----------
+function requiredRank(a) {
+  let r = 0;
+  for (const m of a.moves || []) { const cross = ZONES[m.from].team !== ZONES[m.to].team; r = Math.max(r, RANK[cross ? S.deleg.movesCross : S.deleg.movesTeam]); }
+  for (const st of a.staff || []) { const t = st.to; r = Math.max(r, (t.all || t.leads || (t.teams && t.teams.length > 1)) ? RANK[S.deleg.staffAll] : 1); }
+  if ((a.pub || []).length) r = Math.max(r, RANK[S.deleg.publicMsg]);
+  if (a.stop || a.resume) r = Math.max(r, RANK[S.deleg.stopShow]);
+  if ((a.breaks || []).length) r = Math.max(r, 1);
+  return Math.max(r, 1);
+}
+function inScope(a, act) {
+  if (act.rank >= 2) return true;
+  const tz = TEAMS[act.team].zones;
+  return (a.moves || []).every(m => tz.includes(m.from) && tz.includes(m.to)) &&
+    (a.staff || []).every(st => (st.to.zones || []).every(z => tz.includes(z)) && (st.to.teams || []).every(t => t === act.team) && !st.to.all && !st.to.leads) &&
+    !(a.pub || []).length && !a.stop && !a.resume;
+}
+
+// ---------- proposals lifecycle ----------
+function propose(s, opts = {}) {
+  s.id = "S" + (++S.seq.S); s.t = S.t; s.status = "pending"; s.changes = [];
+  s.needs = requiredRank(s.actions);
+  s.requestedBy = opts.requestedBy || null;
+  S.sugs.push(s);
+  const team = opts.team ?? (s.zone ? teamOfZone(s.zone) : null);
+  S.chat.push({ who: "h", sug: s.id, t: S.t, rank: s.needs >= 2 ? 2 : 1, team: s.needs >= 2 ? null : team });
+  log(s.sev === "critical" || s.sev === "red" ? "chief" : "sys", `${s.id} propus: ${stripTags(s.title)}`, { team: s.zone ? teamOfZone(s.zone) : null });
+  if (s.sev === "critical") flash(stripTags(s.title));
+  dirty("chat");
+  return s;
+}
+function upgrade(open, fresh) {
+  open.sev = fresh.sev; open.title = fresh.title; open.why = fresh.why; open.actions = fresh.actions;
+  open.needs = requiredRank(open.actions); open.changes.push("↑ actualizat: zona a trecut în " + SEV_NAME[fresh.sev]);
+  log("chief", `${open.id} actualizat: ${stripTags(open.title)}`);
+  dirty("chat");
+}
+function expire(s, why) { s.status = "expired"; s.decided = S.t; s.note = why; S.cool[s.key] = S.t + 4; log("sys", `${s.id} nu mai e necesar (${why}).`); dirty("chat"); }
+const stripTags = h => String(h).replace(/<[^>]+>/g, "");
+
+function decide(s, ok, act, reason) {
+  if (s.status !== "pending") { say(`${s.id} e deja ${statusWord(s)}.`); return; }
+  if (!ok) {
+    s.status = "rejected"; s.decided = S.t; s.by = act.name; s.reason = reason || "";
+    S.cool[s.key] = S.t + 8;
+    log("org", `${s.id} respins de ${act.name}${reason ? ": " + reason : ""}.`);
+    say(`Am înțeles, renunț la ${s.id}. Revin doar dacă situația se agravează.`, { rank: act.rank, team: act.team });
+    return;
+  }
+  if (act.rank < s.needs || !inScope(s.actions, act)) {
+    s.recommendedBy = act.name;
+    log(act.key === "lead" ? "lead" : "chief", `${s.id}: ${act.name} recomandă DA, dar decizia e la ${RANK_NAME[s.needs]}.`);
+    say(`Nu ai drept să execuți ${s.id} (decide: <b>${RANK_NAME[s.needs]}</b>). Am trimis-o mai sus cu recomandarea ta „DA”.`, { rank: act.rank, team: act.team });
+    dirty("chat"); return;
+  }
+  s.status = "approved"; s.decided = S.t; s.by = act.name;
+  S.cool[s.key] = S.t + 6;
+  if (s.key === "exit") ["zone:Z9", "zone:Z5", "zone:Z10", "zone:Z2", "zone:Z3"].forEach(k => S.cool[k] = S.t + 30);
+  const out = exec(s.actions, act, s.id);
+  log("org", `${s.id} aprobat de ${act.name}${s.changes.filter(c => !c.startsWith("↑")).length ? " (modificat)" : ""}.`);
+  say(`✓ <b>${s.id}</b> în execuție.<br>${out.join("<br>")}`, { rank: act.rank, team: act.team });
+}
+const statusWord = s => ({ approved: "aprobată", rejected: "respinsă", expired: "expirată", pending: "în așteptare" }[s.status]);
+
+// ---------- execution ----------
+function snapshot() {
+  return JSON.stringify({ guards: S.guards.map(g => ({ id: g.id, zone: g.zone, status: g.status })), pub: S.pub, show: S.show, med: S.med.map(m => ({ id: m.id, tgt: m.tgt, busy: m.busy })), orders: S.orders.length });
+}
+function exec(a, act, ref) {
+  S.undo = { snap: snapshot(), ref, t: S.t };
+  const out = [];
+  const touched = new Set();
+  for (const m of a.moves || []) {
+    let pool = m.only ? [guardById(m.only)].filter(g => g && g.status !== "break") : available(m.from).filter(g => g.id !== S.roleGuard);
+    const take = pool.slice(0, m.n);
+    take.forEach(g => { g.zone = m.to; g.status = "moving"; });
+    touched.add(m.from); touched.add(m.to);
+    if (take.length) {
+      out.push(`👮 ${take.map(g => g.name).join(", ")}: ${ZONES[m.from].short} → <b>${ZONES[m.to].short}</b> (ETA ~${eta(m.from, m.to)} min)`);
+      log("lead", `${take.length} paznici ${ZONES[m.from].short} → ${ZONES[m.to].short} (${ref || "comandă"}).`, { team: teamOfZone(m.to) });
+    }
+    if (take.length < m.n) out.push(`⚠️ În ${ZONES[m.from].short} erau disponibili doar ${take.length} din ${m.n}.`);
+  }
+  for (const id of a.breaks || []) { const g = guardById(id); if (g) { g.status = "break"; out.push(`☕ ${g.name}: pauză 30 min`); S.scheduled.push({ at: S.t + 30, done: false, run: () => { g.status = "post"; g.since = S.t; g.tiredFlag = false; log("lead", `${g.name} revine din pauză.`, { team: g.team }); } }); } }
+  touched.forEach(z => layoutZone(z));
+  for (const st of a.staff || []) { const o = createOrder(st, act, ref); out.push(`📟 Card staff ${o.id} → ${toLabel(st.to)} (${o.rcpt.length} oameni), confirmările vin live`); }
+  for (const p of a.pub || []) {
+    const put = () => {
+      p.screens.forEach(sc => S.pub[sc] = { msg: p.msg, from: S.t, until: p.until ? S.t + p.until : null, by: act.name }); log("org", `Ecrane ${p.screens.map(s => SCREENS[s].name).join(", ")}: „${p.msg.ro}”.`); dirty();
+      // the exit plan's left and right halves are for single screens; Houston gets the centre version
+      if (p.msg !== TPL.exitL && p.msg !== TPL.exitR) toHouston({ kind: "public", msg: p.msg, pause: p.msg === TPL.pause, screens: p.screens.map(s => SCREENS[s].name), by: act.name, at: hhmm(S.t) });
+    };
+    if (p.at && p.at > S.t) { S.scheduled.push({ at: p.at, done: false, run: put }); out.push(`🖥 Programat la ${hhmm(p.at)}: ${p.screens.map(s => SCREENS[s].name).join(", ")}`); }
+    else { put(); out.push(`🖥 ${p.screens.map(s => SCREENS[s].name).join(", ")}: „${esc(p.msg.ro)}”`); }
+  }
+  if (a.effect) S.z[a.effect.zone].offset += a.effect.delta;
+  if (a.effectAt) S.scheduled.push({ at: a.effectAt.at, done: false, run: () => a.effectAt.list.forEach(e => S.z[e.zone].offset += e.delta) });
+  if (a.stop) {
+    const sh = S.show[a.stop]; sh.state = "paused"; sh.pausedAt = S.t;
+    const old = openSug("zone:" + sh.zone); if (old) expire(old, "înlocuită de oprirea show-ului");
+    out.push(`⛔ <b>${sh.name}: SHOW OPRIT</b>. Monitorul artistului: „OPRIȚI MUZICA”. Regia: sunet jos, lumini de sală aprinse.`);
+    log("org", `⛔ ${sh.name}: show oprit de ${act.name}.`);
+  }
+  if (a.resume) {
+    const sh = S.show[a.resume]; sh.state = S.t >= sh.ends ? "ended" : "live";
+    STAGE_SCREENS[a.resume].forEach(sc => { if (S.pub[sc] && S.pub[sc].msg === TPL.pause) delete S.pub[sc]; });
+    toHouston({ kind: "resume", by: act.name });
+    S.reports.filter(r => r.zone === sh.zone && r.type === "crush").forEach(r => r.t = -999);
+    S.incidents.filter(i => i.zone === sh.zone).forEach(i => i.closed = true);
+    out.push(`▶ <b>${sh.name}: show reluat</b>. Ecranele revin la program.`);
+    log("org", `▶ ${sh.name}: show reluat de ${act.name}.`);
+  }
+  if (a.med) {
+    const u = S.med.find(m => m.id === a.med.unit);
+    if (u) { u.busy = a.med.to; const c = ZONES[a.med.to].c; u.tgt = [c[0] - 40, c[1] + 60]; out.push(`🚑 ${u.name} → ${ZONES[a.med.to].short} (ETA ~${Math.max(1, Math.round(dist(u.pos, u.tgt) / 240))} min)`); log("chief", `${u.name} trimis în ${ZONES[a.med.to].short}.`); }
+  }
+  dirty("chat");
+  return out.length ? out : ["Nimic de executat."];
+}
+const eta = (a, b) => Math.max(1, Math.round(dist(ZONES[a].c, ZONES[b].c) / 170));
+function resolveRcpt(to) {
+  const list = [];
+  const addG = g => list.push({ id: g.id, kind: "guard", name: g.name, team: g.team });
+  const addL = t => list.push({ id: "L-" + t, kind: "lead", name: TEAMS[t].lead, team: t });
+  if (to.all) { S.guards.forEach(addG); Object.keys(TEAMS).forEach(addL); }
+  else if (to.leads) Object.keys(TEAMS).forEach(addL);
+  else {
+    const teams = new Set(to.teams || []);
+    (to.zones || []).forEach(z => teams.add(teamOfZone(z)));
+    S.guards.filter(g => (to.zones || []).includes(g.zone) || (to.teams || []).includes(g.team) || (to.guards || []).includes(g.id)).forEach(addG);
+    teams.forEach(addL);
+  }
+  return list;
+}
+function createOrder(st, act, ref) {
+  const rcpt = resolveRcpt(st.to);
+  rcpt.forEach(r => r.ackAt = (S.role === "guard" && r.id === S.roleGuard) ? Infinity : S.t + 0.15 + rnd() * 0.9);
+  if (!S.forcedMiss) { const g = rcpt.filter(r => r.kind === "guard" && r.id !== S.roleGuard); if (g.length >= 4) { g[g.length - 1].ackAt = Infinity; S.forcedMiss = true; } }
+  else rcpt.forEach(r => { if (r.kind === "guard" && r.id !== S.roleGuard && rnd() < 0.05) r.ackAt = Infinity; });
+  const z = (st.to.zones || [])[0];
+  const contact = z ? `${TEAMS[teamOfZone(z)].lead} · canal ${TEAMS[teamOfZone(z)].radio}` : `${CHAIN.chief} · canal 1`;
+  const o = { id: "O" + (++S.seq.O), t: S.t, sev: st.sev || "info", what: st.what, do: st.do, until: st.until || "15 min", contact, to: st.to, by: act.name, ref, rcpt, acks: {} };
+  S.orders.push(o);
+  log(st.to.all || st.to.leads ? "chief" : "lead", `${o.id} → ${toLabel(st.to)}: „${st.do}”`, { team: z ? teamOfZone(z) : null });
+  return o;
+}
+function toLabel(to) {
+  if (to.all) return "toată paza";
+  if (to.leads) return "șefii de echipă";
+  const p = [];
+  if (to.zones && to.zones.length) p.push(to.zones.map(z => ZONES[z].short).join(", "));
+  if (to.teams && to.teams.length) p.push(to.teams.map(t => "Echipa " + t).join(", "));
+  if (to.guards && to.guards.length) p.push(to.guards.map(id => guardById(id).name).join(", "));
+  return p.join(" · ");
+}
+function undo() {
+  if (!S.undo) return say("Nu am nimic de anulat.");
+  const sn = JSON.parse(S.undo.snap);
+  sn.guards.forEach(x => { const g = guardById(x.id); g.zone = x.zone; g.status = x.status === "moving" ? "moving" : x.status; });
+  S.pub = sn.pub; S.show = sn.show;
+  sn.med.forEach(x => { const m = S.med.find(u => u.id === x.id); m.tgt = x.tgt; m.busy = x.busy; });
+  S.orders.slice(sn.orders).forEach(o => o.revoked = true);
+  S.scheduled.filter(s => !s.done).forEach(s => s.done = true);
+  for (const id in ZONES) layoutZone(id);
+  log("org", `↶ Anulat: ${S.undo.ref || "ultima acțiune"}. Ordinele trimise sunt marcate „revocat”.`);
+  say(`↶ Am anulat ${S.undo.ref || "ultima acțiune"}: oamenii se întorc, ecranele revin, ordinele sunt revocate.`);
+  S.undo = null;
+}
+
+// ---------- reports from guards ----------
+function report(g, type, scripted) {
+  const r = { id: "R" + (++S.seq.R), t: S.t, guard: g.id, name: g.name, team: g.team, zone: g.zone, type };
+  S.reports.push(r);
+  const Z = ZONES[g.zone], R = REPORTS[type];
+  log("guard", `${g.name} (${Z.short}): ${R.label}`, { team: g.team });
+  setTimeout(() => { r.seenLead = true; dirty(); }, 600);
+  if (type === "crowd") {
+    S.z[g.zone].offset += 5;
+    const n = S.reports.filter(x => x.zone === g.zone && x.type === "crowd" && S.t - x.t <= 5).length;
+    if (n >= 3 && !r.agg) { S.z[g.zone].offset += 8; log("chief", `${Z.short}: ${n} raportări „aglomerat” în 5 min (Echipa ${g.team}) → nivel ridicat.`); say(`📶 ${Z.short}: ${n} raportări „aglomerat” în 5 minute de la Echipa ${g.team}. Le tratez ca semnal și ridic nivelul zonei.`, { rank: 1, team: g.team }); }
+  }
+  if (type === "crush") {
+    S.incidents.push({ t: S.t, zone: g.zone, type, pos: [...g.pos] });
+    const n = S.reports.filter(x => x.zone === g.zone && x.type === "crush" && S.t - x.t <= 1.5).length;
+    if (n === 1) {
+      say(`🔴 <b>${esc(g.name)}</b> raportează <b>persoane căzute</b> în ${Z.short}. Aștept a doua confirmare (regula: 2 raportări). I-am cerut lui ${TEAMS[g.team].lead} să verifice acum.`, { rank: 1, team: g.team });
+      if (S.autoEvents) S.scheduled.push({ at: S.t + 0.35, done: false, run: () => { const other = S.guards.find(x => x.zone === g.zone && x.id !== g.id && x.status === "post"); if (other && S.reports.filter(x => x.zone === g.zone && x.type === "crush" && S.t - x.t <= 1.5).length < 2) report(other, "crush", true); } });
+    }
+  }
+  if (type === "medical") {
+    S.incidents.push({ t: S.t, zone: g.zone, type, pos: [...g.pos] });
+    const md = nearestMed(g.zone);
+    if (md) { const u = S.med.find(m => m.id === md.unit); u.busy = g.zone; u.tgt = [g.pos[0] + 30, g.pos[1] + 30];
+      say(`➕ Medical în ${Z.short} (${esc(g.name)}). Regulă automată: am trimis <b>${u.name}</b> (ETA ~${Math.max(1, Math.round(dist(u.pos, u.tgt) / 240))} min). Scrie „anulează ultima” dacă nu e cazul.`, { rank: 1, team: g.team });
+      log("chief", `${u.name} trimis automat în ${Z.short} (raport medical).`);
+      S.scheduled.push({ at: S.t + 12, done: false, run: () => { u.busy = null; u.tgt = [...u.home]; S.incidents.filter(i => i.zone === g.zone && i.type === "medical").forEach(i => i.closed = true); log("chief", `${u.name}: intervenție încheiată, revine la bază.`); } });
+    }
+  }
+  if (type === "fight") {
+    S.incidents.push({ t: S.t, zone: g.zone, type, pos: [...g.pos] });
+    if (!openSug("fight:" + g.zone)) propose({ key: "fight:" + g.zone, zone: g.zone, sev: "red", title: `Conflict în ${Z.short}: +2 din rezervă`, why: [`Raportat de ${esc(g.name)}`, "Separăm rapid, fără să atragem publicul"], actions: { moves: pickDonors(2, g.zone, true), staff: [{ to: { zones: [g.zone] }, sev: "red", what: `Conflict în ${Z.short}`, do: "Separați părțile. Nu intrați singuri. Jandarmeria e anunțată.", until: "Până la «Rezolvat»" }] } });
+  }
+  if (type === "fire") {
+    S.incidents.push({ t: S.t, zone: g.zone, type, pos: [...g.pos] });
+    const sc = Object.keys(SCREENS).filter(k => SCREENS[k].zone === g.zone);
+    propose({ key: "fire:" + g.zone, zone: g.zone, sev: "critical", title: `Fum / foc în ${Z.short}: evacuare locală`, why: [`Raportat de ${esc(g.name)}`, "Evacuăm doar zona, spre pajiștea din vest. Restul festivalului nu primește alarmă."], actions: { moves: pickDonors(3, g.zone, true), med: nearestMed(g.zone), staff: [{ to: { zones: [g.zone] }, sev: "critical", what: `Fum / foc în ${Z.short}`, do: "Evacuați calm zona spre pajiștea din vest. Țineți culoarul pentru pompieri.", until: "Până la «Rezolvat»" }], pub: sc.length ? [{ screens: sc, msg: TPL.evac, until: 20 }] : [] } });
+  }
+  if (type === "resolved") {
+    S.incidents.filter(i => i.zone === g.zone).forEach(i => i.closed = true);
+    say(`✅ ${esc(g.name)}: incident rezolvat în ${Z.short}.`, { rank: 1, team: g.team });
+  }
+  dirty("chat");
+}
+function scriptReport(zone, type) { const g = S.guards.find(x => x.zone === zone && x.status === "post" && x.id !== S.roleGuard); if (g) report(g, type, true); }
+
+// ---------- command parser (short prompts) ----------
+const ZONE_PATTERNS = [
+  ["Z10", /\bz ?10\b|exterior|\bgara\b|parcare|autobuz/g], ["Z1", /\bz ?1\b|poarta 1\b|\bp1\b/g], ["Z2", /\bz ?2\b|poarta 2\b|\bp2\b/g],
+  ["Z3", /\bz ?3\b|\barena\b/g], ["Z4", /\bz ?4\b|\bcentral( stage)?\b/g], ["Z5", /\bz ?5\b|\bfood( court)?\b|piateta|\bmancare\b/g],
+  ["Z6", /\bz ?6\b|aleea (de )?nord|\bnord\b/g], ["Z7", /\bz ?7\b|berari\w*|\bwc\b/g], ["Z8", /\bz ?8\b|atracti\w*|\bparc\b/g],
+  ["Z9", /\bz ?9\b|coridor\w*/g], ["WEST", /pajist\w*|\bvest\b/g], ["BAZA", /\bbaza\b|rezerv\w*|echipa r\b/g],
+];
+function findZones(txt) {
+  const out = [];
+  for (const [id, re] of ZONE_PATTERNS) { re.lastIndex = 0; let m; while ((m = re.exec(txt))) out.push({ id, idx: m.index, len: m[0].length }); }
+  out.sort((a, b) => a.idx - b.idx);
+  const clean = []; let end = -1;
+  for (const z of out) if (z.idx >= end) { clean.push(z); end = z.idx + z.len; }
+  return clean.map(z => { const pre = txt.slice(Math.max(0, z.idx - 12), z.idx); return { id: z.id, role: /(din|de la)\s*$/.test(pre) ? "from" : /(in|la|spre|catre|inspre|pe)\s*$/.test(pre) ? "to" : "any" }; });
+}
+const WORDNUM = { un: 1, unu: 1, una: 1, doi: 2, doua: 2, trei: 3, patru: 4, cinci: 5, sase: 6, sapte: 7, opt: 8 };
+function parseCount(txt) {
+  const t = txt.replace(/\bz ?\d+\b|poarta \d|\bp\d\b|\d{1,2}[:.]\d{2}|\bs ?\d+\b|\b\d+\s*min\w*/g, " ");
+  let m = t.match(/\b(\d{1,2})\s*(?:de\s+)?(paznic\w*|oameni|agent\w*|persoane|bodyguar\w*)?\b/);
+  if (m && (m[2] || /\b(dar|doar|cu|mai|da)\s+\d/.test(t) || /^\d/.test(t.trim()))) return +m[1];
+  m = t.match(/\b(un|unu|una|doi|doua|trei|patru|cinci|sase|sapte|opt)\s+(paznic\w*|oameni|agent\w*|persoane)\b/);
+  return m ? WORDNUM[m[1]] : null;
+}
+const parseTeam = txt => { const m = txt.match(/\bechipa\s+([a-er])\b/) || txt.match(/\b(?:din |de la )?rezerv\w*/) && ["", "r"]; return m ? m[1].toUpperCase() : null; };
+function findPerson(txt) {
+  for (const g of S.guards) { const f = norm(g.name.split(" ")[0]); if (new RegExp("\\b" + f + "\\b").test(txt)) return g; }
+  return null;
+}
+const MOD_RE = /\d+\s*(?:de\s+)?(paznic|oameni|agent|persoane)|\b(un|doi|doua|trei|patru|cinci)\s+paznic|\bdar\s+\d|\bechipa\s+[a-er]\b|\bdin\s+(z\s?\d|rezerv|baza|poarta|arena|central|food|atracti|pajist|nord|beraria|coridor)|\bfara\b|doar staff|doar paza|nu muta|nu anunta|mesaj\w*\s*:|text\w*\s*:|staff\s*:|paza\s*:|peste\s+\d+\s*min|amana|\b(in|la|spre)\s+(z\s?\d|poarta|arena|central)/;
+function pickTarget(txt, act) {
+  const m = txt.match(/\bs ?(\d+)\b/);
+  const vis = S.sugs.filter(s => s.status === "pending" && canSee(s, act));
+  if (m) return vis.find(s => s.id === "S" + m[1]) || null;
+  return vis.find(s => s.sev === "critical") || vis[vis.length - 1] || null;
+}
+function canSee(s, act) {
+  if (act.rank >= 2) return true;
+  return s.zone && TEAMS[act.team].zones.includes(s.zone);
+}
+function applyMods(s, full, raw) {
+  const cut = full.search(/(mesaj\w*|text\w*|ecran\w*|public|staff|paza|ordin)\s*:/);
+  const txt = cut >= 0 ? full.slice(0, cut) : full;   // textul liber de după „mesaj:” nu e comandă
+  const a = s.actions, ch = [];
+  const zs = findZones(txt);
+  const to = (zs.find(z => z.role === "to") || {}).id;
+  let from = (zs.find(z => z.role === "from") || {}).id;
+  const team = parseTeam(txt);
+  const n = parseCount(txt);
+  if (/fara (mutari|paznici|oameni)|nu muta/.test(txt)) { a.moves = []; ch.push("fără mutări de paznici"); }
+  else if (n != null || team || from || to) {
+    const dest = to || (a.moves[0] && a.moves[0].to) || s.zone;
+    const total = n ?? (sumN(a.moves || []) || 2);
+    if (team && !from) from = team === "R" ? "BAZA" : (TEAMS[team].zones.filter(z => z !== dest).sort((x, y) => available(y).length - available(x).length)[0]);
+    a.moves = from ? [{ n: total, from, to: dest }] : pickDonors(total, dest, true);
+    ch.push(`${total} paznici${from ? " din " + ZONES[from].short : ""} → ${ZONES[dest].short}`);
+  }
+  if (/fara (mesaj )?public|fara ecrane|doar (staff|paza)|nu anunta publicul|fara public/.test(txt) && (a.pub || []).length) { a.pub = []; a.effect = null; ch.push("fără mesaj public"); }
+  if (/fara (card|ordin|staff)|nu anunta (paza|staff)/.test(txt)) { a.staff = []; ch.push("fără card pentru staff"); }
+  let m = raw.match(/(?:mesaj\w*|text\w*|ecran\w*|public)\s*:\s*(.+)$/i);
+  if (m) {
+    const text = m[1].trim();
+    if ((a.pub || []).length) a.pub.forEach(p => p.msg = { ro: text });
+    else { const sc = Object.keys(SCREENS).filter(k => SCREENS[k].zone === s.zone); a.pub = [{ screens: sc.length ? sc : ["S-FC"], msg: { ro: text }, until: 15 }]; }
+    ch.push(`text public: „${text}”`);
+  }
+  m = raw.match(/(?:staff|paza|pentru paza|ordin)\s*:\s*(.+)$/i);
+  if (m && (a.staff || []).length) { a.staff.forEach(st => st.do = m[1].trim()); ch.push(`ordin staff: „${m[1].trim()}”`); }
+  m = txt.match(/(?:peste|amana\w*|in)\s+(\d+)\s*min/);
+  if (m) { a.delay = +m[1]; ch.push(`execut peste ${m[1]} min`); }
+  s.needs = requiredRank(a);
+  if (ch.length) s.changes.push(...ch);
+  return ch;
+}
+
+function handle(raw) {
+  const txt = norm(raw);
+  if (!txt) return;
+  const act = actor();
+  userSay(raw);
+  let m;
+  if (/^(ajutor|help|\?|comenzi|ce pot)/.test(txt)) return say(helpHtml(), { rank: act.rank, team: act.team });
+  if ((m = txt.match(/^(?:sari|du-te|mergi|salt)\s+(?:la\s+)?(\d{1,2})[:.](\d{2})/))) { let t = +m[1] * 60 + +m[2]; if (t < 720) t += 1440; return jump(t); }
+  if (/^(pauza simulare|opreste simularea|stop simulare|ingheata)/.test(txt)) { setSpeed(0); return say("⏸ Simulare pe pauză. Scrie „continuă”.", { rank: act.rank, team: act.team }); }
+  if (/^(continua|porneste simularea|play)/.test(txt)) { setSpeed(20); return say("▶ Simularea continuă la 20×.", { rank: act.rank, team: act.team }); }
+  if (/^(accelereaza|mai repede)/.test(txt)) { setSpeed(60); return say("⏩ Viteză 60×.", { rank: act.rank, team: act.team }); }
+  if (/^(incetineste|mai incet|viteza normala)/.test(txt)) { setSpeed(20); return say("Viteză 20×.", { rank: act.rank, team: act.team }); }
+  if (/^(undo|anuleaza ultima|anuleaza actiunea|da-o inapoi|inapoi)\b/.test(txt)) return act.rank >= 2 ? undo() : say("Doar șeful de pază sau organizatorul pot anula o acțiune.", { rank: act.rank, team: act.team });
+
+  // oprire / reluare show
+  if (/\b(opreste|opriti|oprim|stop)\b.*\b(show\w*|muzica|concert\w*|arena|central)/.test(txt) && !/simular/.test(txt)) {
+    const st = /central/.test(txt) ? "B" : "A";
+    if (S.show[st].state !== "live") return say(`${S.show[st].name} nu e live acum (${S.show[st].state === "paused" ? "e deja oprit" : "s-a încheiat"}).`);
+    const zone = S.show[st].zone;
+    const s = propose({ key: "stop:" + st, zone, sev: "critical", title: `OPRIRE SHOW · ${S.show[st].name} (cerut de ${act.name})`, why: ["Comandă directă. Fiind o oprire de show, cer o confirmare: „da”."], actions: { stop: st, pub: [{ screens: STAGE_SCREENS[st], msg: TPL.pause, until: null }], staff: [{ to: { zones: [zone] }, sev: "critical", what: `Show oprit: ${S.show[st].name}`, do: "Țineți publicul pe loc. Deschideți culoarele laterale. Raportați orice persoană căzută.", until: "Până la «Reluare show»" }], moves: [], med: null } }, { requestedBy: act.name });
+    return say(`Pregătit <b>${s.id}</b>. Confirmă cu <b>da</b> (o oprire de show nu pleacă fără confirmare).`, { rank: act.rank, team: act.team });
+  }
+  if (/\b(reia|reluam|reluare|porneste|reporneste)\b.*\b(show\w*|muzica|concert\w*)/.test(txt)) {
+    const st = /central/.test(txt) ? "B" : (S.show.A.state === "paused" ? "A" : S.show.B.state === "paused" ? "B" : "A");
+    if (S.show[st].state !== "paused") return say(`${S.show[st].name} nu e oprit.`, { rank: act.rank, team: act.team });
+    const a = { resume: st, staff: [{ to: { zones: [S.show[st].zone] }, sev: "info", what: `${S.show[st].name}: reluăm`, do: "Show-ul se reia în 2 minute. Rămâneți la culoare.", until: "10 min" }] };
+    if (act.rank < requiredRank(a)) return say(`Reluarea show-ului o decide ${RANK_NAME[requiredRank(a)]}. Am trimis cererea.`, { rank: act.rank, team: act.team }) || propose({ key: "resume:" + st, zone: S.show[st].zone, sev: "yellow", title: `Reluare show ${S.show[st].name} (cerere ${act.name})`, why: ["Cerere de jos în sus"], actions: a }, { requestedBy: act.name });
+    const out = exec(a, act, "reluare show");
+    return say(out.join("<br>"), { rank: act.rank, team: act.team });
+  }
+
+  // decizii pe propuneri
+  const target = pickTarget(txt, act);
+  const isYes = /^(da|ok|okay|confirm\w*|aprob\w*|go|executa|sigur|yes|perfect|bine)\b/.test(txt);
+  const isMod = MOD_RE.test(txt);
+  // a message that starts with a command verb is a new command, not an edit of the pending proposal
+  const isCmd = /^(muta|mutati|trimite|du |adu|redistribuie|intareste|anunta|spune|mesaj\s+\w|transmite|ordin|public|ecrane|afiseaza|pauza|status|cine|unde|deleag|deleg|preia|prag|sari|ajutor)/.test(txt);
+  if (target && !isCmd) {
+    if (isYes) {
+      if (isMod) { const ch = applyMods(target, txt, raw); if (ch.length) say(`Am modificat ${target.id}: ${ch.map(esc).join(" · ")}.`, { rank: act.rank, team: act.team }); }
+      if (target.actions.delay) { const d = target.actions.delay; delete target.actions.delay; target.status = "scheduled"; say(`⏱ ${target.id} programat la ${hhmm(S.t + d)}.`, { rank: act.rank, team: act.team }); S.scheduled.push({ at: S.t + d, done: false, run: () => { target.status = "pending"; decide(target, true, act); } }); return; }
+      return decide(target, true, act);
+    }
+    if (isMod || /^(modifica|schimba|ajusteaza)\b/.test(txt)) {
+      const ch = applyMods(target, txt, raw);
+      if (!ch.length) return say(`N-am prins ce să schimb la ${target.id}. Exemple: „3 paznici”, „din rezervă”, „fără mesaj public”, „mesaj: …”.`, { rank: act.rank, team: act.team });
+      dirty("chat");
+      return say(`Am modificat <b>${target.id}</b>: ${ch.map(esc).join(" · ")}. Trimit așa? <b>da</b> / <b>nu</b>`, { rank: act.rank, team: act.team });
+    }
+    if (/^(nu|respinge|refuz|anuleaza|lasa|nu acum|nu e cazul)\b/.test(txt)) return decide(target, false, act, raw.replace(/^\s*(nu|respinge|refuz|anulează|anuleaza|lasă|lasa)[\s,.:-]*/i, ""));
+  }
+
+  // comenzi directe
+  if (/^(anunta|spune|mesaj|trimite mesaj|transmite|ordin)\b/.test(txt) && raw.includes(":")) return staffCmd(raw, txt, act);
+  if (/^(public|ecrane\w*|afiseaza|pe ecrane)\b/.test(txt) && raw.includes(":")) return publicCmd(raw, txt, act);
+  if ((m = txt.match(/^pauza\s+(?:pentru\s+|lui\s+|la\s+)?(.+)$/))) return breakCmd(m[1], act);
+  if (/\b(muta\w*|trimite\w*|du\b|redistribuie|intareste|adu)\b/.test(txt) && (findZones(txt).length || findPerson(txt))) return moveCmd(txt, act);
+  if ((m = txt.match(/prag\w*\s+(rosu|galben)\s+(?:la\s+)?(\d{2})/))) {
+    if (act.rank < 3) return say("Pragurile le schimbă doar organizatorul.", { rank: act.rank, team: act.team });
+    S.th[m[1] === "rosu" ? "red" : "yellow"] = +m[2]; log("org", `Prag ${m[1]} setat la ${m[2]}%.`); renderLegend();
+    return say(`Gata: pragul ${m[1] === "rosu" ? "roșu" : "galben"} e acum <b>${m[2]}%</b>. Recalculez toate zonele.`);
+  }
+  if (/^(deleag\w*|deleg\w*|permite|da-i drept)/.test(txt)) return delegCmd(txt, act);
+  if (/^(preia|iau)\s+(tot|controlul|comanda|decizi\w*)/.test(txt)) {
+    if (act.rank < 3) return say("Doar organizatorul poate prelua toate deciziile.", { rank: act.rank, team: act.team });
+    Object.keys(S.deleg).forEach(k => S.deleg[k] = "org"); log("org", "Organizatorul a preluat toate deciziile.");
+    return say("Gata: <b>toate deciziile vin la tine</b>. Șefii pot doar recomanda.");
+  }
+  if (/^(status|situatia|rezumat|cum stam|ce e rosu|ce se intampla|raport)/.test(txt)) return statusCmd(txt, act);
+  if (/^(cine (e|este|sta)|cine-i)/.test(txt)) return whoCmd(txt, act);
+  if (/^(unde (e|este|sunt)|unde-i)/.test(txt)) return whereCmd(txt, act);
+  if (/^(da|ok|nu)\b/.test(txt)) return say("Nu am nicio propunere în așteptare acum.", { rank: act.rank, team: act.team });
+  say(`N-am înțeles „${esc(raw)}”. Încearcă: <code>status</code> · <code>mută 2 paznici din rezervă în Z3</code> · <code>anunță echipa A: …</code> · <code>ajutor</code>`, { rank: act.rank, team: act.team });
+}
+
+function runActions(a, act, label, title, zone) {
+  const need = requiredRank(a);
+  if (act.rank >= need && inScope(a, act)) { const out = exec(a, act, label); say(out.join("<br>"), { rank: act.rank, team: act.team }); return; }
+  const s = propose({ key: "req:" + Math.random().toString(36).slice(2) + ":" + label, zone, sev: "yellow", title: `${title} · cerut de ${act.name}`, why: [`Cerere de jos în sus: ${act.name} nu are drept direct (decide ${RANK_NAME[need]}).`], actions: a }, { requestedBy: act.name });
+  say(`Nu pot executa direct: decide <b>${RANK_NAME[need]}</b>. Am trimis cererea mai sus ca <b>${s.id}</b>.`, { rank: act.rank, team: act.team });
+}
+function moveCmd(txt, act) {
+  const zs = findZones(txt);
+  const person = findPerson(txt);
+  let to = (zs.find(z => z.role === "to") || zs[zs.length - 1] || {}).id;
+  let from = (zs.find(z => z.role === "from") || {}).id;
+  if (person && to) {
+    const a = { moves: [{ n: 1, from: person.zone, to, only: person.id }] };
+    if (person.zone === to) return say(`${person.name} e deja în ${ZONES[to].short}.`, { rank: act.rank, team: act.team });
+    if (act.rank >= requiredRank(a) && inScope(a, act)) {
+      S.undo = { snap: snapshot(), ref: "mutarea lui " + person.name, t: S.t };
+      const old = person.zone; person.zone = to; person.status = "moving"; layoutZone(old); layoutZone(to);
+      createOrder({ to: { guards: [person.id] }, sev: "info", what: `Mutare în ${ZONES[to].short}`, do: `Mergi în ${ZONES[to].short}. Raportează-te la ${TEAMS[teamOfZone(to)].lead}.`, until: "acum" }, act, "mutare");
+      log("lead", `${person.name}: ${ZONES[old].short} → ${ZONES[to].short} (${act.name}).`, { team: person.team });
+      return say(`👮 ${person.name}: ${ZONES[old].short} → <b>${ZONES[to].short}</b> (ETA ~${eta(old, to)} min). I-am trimis cardul pe telefon.`, { rank: act.rank, team: act.team });
+    }
+    return runActions(a, act, "mutare " + person.name, `Mută pe ${person.name} în ${ZONES[to].short}`, to);
+  }
+  if (!to) return say("Unde să-i mut? Ex: „mută 2 paznici din rezervă în Z3”.", { rank: act.rank, team: act.team });
+  const team = parseTeam(txt);
+  let n = parseCount(txt);
+  if (team && !from) from = team === "R" ? "BAZA" : TEAMS[team].zones.filter(z => z !== to).sort((x, y) => available(y).length - available(x).length)[0];
+  if (from === to) from = null;
+  if (n == null) n = from ? (team ? available(from).length : 2) : 2;
+  if (n <= 0) return say(`Nu am oameni disponibili ${from ? "în " + ZONES[from].short : ""}.`, { rank: act.rank, team: act.team });
+  const moves = from ? [{ n, from, to }] : pickDonors(n, to, true);
+  if (!moves.length) return say("Nu găsesc paznici disponibili pentru mutare.", { rank: act.rank, team: act.team });
+  const a = { moves, staff: [{ to: { zones: [to] }, sev: "info", what: `Întăriri spre ${ZONES[to].short}`, do: `Vin +${sumN(moves)} paznici. ${TEAMS[teamOfZone(to)].lead} îi preia.`, until: "15 min" }] };
+  runActions(a, act, `mutare → ${ZONES[to].short}`, `Mută ${sumN(moves)} paznici în ${ZONES[to].short}`, to);
+}
+function staffCmd(raw, txt, act) {
+  const i = raw.indexOf(":"), head = norm(raw.slice(0, i)), text = raw.slice(i + 1).trim();
+  const to = {};
+  if (/\b(sefi\w*|lideri\w*|coordonator\w*)\b/.test(head)) to.leads = true;
+  else if (/\b(toti|toata|toate|tuturor|all)\b/.test(head)) to.all = true;
+  else {
+    const t = head.match(/\bechip\w*\s+([a-er])\b/g);
+    if (t) to.teams = t.map(x => x.slice(-1).toUpperCase());
+    const zs = findZones(head).map(z => z.id).filter(z => z !== "BAZA");
+    if (zs.length) to.zones = zs;
+    const p = findPerson(head); if (p) to.guards = [p.id];
+  }
+  if (!to.leads && !to.all && !to.teams && !to.zones && !to.guards) return say("Cui trimit? Ex: „anunță șefii: …”, „anunță echipa B: …”, „anunță Z3: …”, „anunță toți: …”.", { rank: act.rank, team: act.team });
+  const a = { staff: [{ to, sev: "info", what: "Mesaj de la " + act.name, do: text, until: "—" }] };
+  runActions(a, act, "mesaj staff", `Mesaj către ${toLabel(to)}`, to.zones ? to.zones[0] : null);
+}
+function publicCmd(raw, txt, act) {
+  const i = raw.indexOf(":"), head = norm(raw.slice(0, i)), text = raw.slice(i + 1).trim();
+  const zs = findZones(head).map(z => z.id);
+  const screens = /\b(toate|tot|peste tot)\b/.test(head) || !zs.length ? Object.keys(SCREENS) : Object.keys(SCREENS).filter(k => zs.includes(SCREENS[k].zone));
+  if (!screens.length) return say("Zona aceea nu are ecrane. Ecrane am în: " + [...new Set(Object.values(SCREENS).map(s => ZONES[s.zone].short))].join(", ") + ".", { rank: act.rank, team: act.team });
+  const a = { pub: [{ screens, msg: { ro: text }, until: 15 }] };
+  runActions(a, act, "mesaj public", `Mesaj public pe ${screens.length} ecrane`, zs[0] || null);
+}
+function breakCmd(who, act) {
+  const g = findPerson(norm(who));
+  if (!g) return say(`Nu găsesc paznicul „${esc(who)}”.`, { rank: act.rank, team: act.team });
+  const a = { breaks: [g.id], moves: available("BAZA").length ? [{ n: 1, from: "BAZA", to: g.zone }] : [] };
+  runActions(a, act, "pauză " + g.name, `Pauză pentru ${g.name} + înlocuitor din rezervă`, g.zone);
+}
+function delegCmd(txt, act) {
+  if (act.rank < 3) return say("Doar organizatorul deleagă.", { rank: act.rank, team: act.team });
+  const who = /\b(sef\w* de echipa|sefii de echipa|lideri)\b/.test(txt) ? "lead" : /\b(sef\w* (de )?paza|radu|sefului)\b/.test(txt) ? "chief" : /\b(mie|organizator)\b/.test(txt) ? "org" : "chief";
+  const keys = [];
+  if (/mesaj\w* public|ecrane/.test(txt)) keys.push("publicMsg");
+  if (/mutar\w*|mutat/.test(txt)) keys.push(/aceeasi|echipa lor|interne/.test(txt) ? "movesTeam" : "movesCross");
+  if (/oprir\w*|show/.test(txt)) keys.push("stopShow");
+  if (/toata paza|mesaj\w* (catre|la) (toti|paza)/.test(txt)) keys.push("staffAll");
+  if (!keys.length) return say("Ce deleg? Ex: „deleagă mesajele publice șefului de pază”, „deleagă mutările șefilor de echipă”.");
+  keys.forEach(k => S.deleg[k] = who);
+  log("org", `Delegare: ${keys.map(k => DELEG[k]).join(", ")} → ${RANK_NAME[RANK[who]]}.`);
+  say(`Gata. <b>${keys.map(k => DELEG[k]).join(", ")}</b> → decide <b>${RANK_NAME[RANK[who]]}</b>. Tu poți oricând să suprascrii sau să scrii „preia tot”.`);
+}
+function statusCmd(txt, act) {
+  const zs = findZones(txt);
+  if (zs.length) return say(zoneStatusHtml(zs[0].id), { rank: act.rank, team: act.team });
+  const ids = act.rank >= 2 ? CROWD : TEAMS[act.team].zones.filter(z => ZONES[z].crowd !== false);
+  const red = ids.filter(id => level(id) === "red"), yel = ids.filter(id => level(id) === "yellow");
+  const pend = S.sugs.filter(s => s.status === "pending" && canSee(s, act));
+  const lines = [
+    `<b>${hhmm(S.t)}</b> · ${red.length ? `🔴 ${red.map(id => `${ZONES[id].short} ${Math.round(S.z[id].pct)}%`).join(", ")}` : "🔴 nicio zonă roșie"}`,
+    yel.length ? `🟡 ${yel.map(id => `${ZONES[id].short} ${Math.round(S.z[id].pct)}% (${sign(S.z[id].trend)})`).join(", ")}` : "🟡 nicio zonă galbenă",
+    `👮 ${S.guards.filter(g => g.status === "post").length} pe post · ${S.guards.filter(g => g.status === "moving").length} în deplasare · ${S.guards.filter(g => g.status === "break").length} în pauză · rezervă: ${available("BAZA").length}`,
+    `🎤 Arena: ${showWord(S.show.A)} · Central: ${showWord(S.show.B)}`,
+    pend.length ? `🧭 De decis: ${pend.map(s => `<b>${s.id}</b> ${esc(stripTags(s.title))}`).join("; ")}` : "🧭 Nimic de decis acum.",
+  ];
+  say(lines.join("<br>"), { rank: act.rank, team: act.team });
+}
+const showWord = sh => ({ live: "LIVE", paused: "⛔ OPRIT", ended: "încheiat" }[sh.state]);
+function zoneStatusHtml(id) {
+  const Z = ZONES[id], z = S.z[id];
+  if (Z.crowd === false) return `<b>${Z.name}</b>: ${available("BAZA").length} paznici disponibili (${S.guards.filter(g => g.zone === "BAZA").map(g => g.name).join(", ") || "—"}).`;
+  const gs = S.guards.filter(g => g.zone === id);
+  const sc = Object.keys(SCREENS).filter(k => SCREENS[k].zone === id).map(k => `${SCREENS[k].name}: ${S.pub[k] ? "„" + esc(S.pub[k].msg.ro) + "”" : "program normal"}`);
+  return `<b>${Z.name}</b> · ${SEV_NAME[level(id) === "green" ? "info" : level(id)] === "INFO" ? "VERDE" : SEV_NAME[level(id)]}<br>Ocupare ${Math.round(z.pct)}% · ${sign(z.trend)}% în 10 min<br>Paznici ${assigned(id)}/${need(id)}: ${gs.map(g => g.name + (g.status === "moving" ? " (vine)" : g.status === "break" ? " (pauză)" : "")).join(", ") || "—"}<br>Șef: ${TEAMS[Z.team].lead} · canal ${TEAMS[Z.team].radio}${sc.length ? "<br>" + sc.join("<br>") : ""}`;
+}
+function whoCmd(txt, act) { const zs = findZones(txt); if (!zs.length) return say("În ce zonă? Ex: „cine e în Z1”.", { rank: act.rank, team: act.team }); say(zoneStatusHtml(zs[0].id), { rank: act.rank, team: act.team }); }
+function whereCmd(txt, act) {
+  const t = txt.match(/\bechip\w*\s+([a-er])\b/);
+  if (t) { const T = t[1].toUpperCase(); const by = {}; S.guards.filter(g => g.team === T).forEach(g => by[g.zone] = (by[g.zone] || 0) + 1); return say(`<b>${TEAMS[T].name}</b> (${TEAMS[T].lead}): ${Object.entries(by).map(([z, n]) => `${ZONES[z].short} ${n}`).join(" · ")}`, { rank: act.rank, team: act.team }); }
+  const p = findPerson(txt);
+  if (p) return say(`${p.name} (Echipa ${p.team}) e în <b>${ZONES[p.zone].short}</b>, ${({ post: "pe post", moving: "în deplasare", break: "în pauză" })[p.status]}, de la ${hhmm(p.since)}.`, { rank: act.rank, team: act.team });
+  for (const k of Object.keys(TEAMS)) if (new RegExp("\\b" + norm(TEAMS[k].lead.split(" ")[0]) + "\\b").test(txt)) return say(`${TEAMS[k].lead} conduce ${TEAMS[k].name}, zone: ${TEAMS[k].zones.map(z => ZONES[z].short).join(", ")}, canal ${TEAMS[k].radio}.`, { rank: act.rank, team: act.team });
+  say("Pe cine caut? Ex: „unde e echipa R”, „unde e Bogdan”.", { rank: act.rank, team: act.team });
+}
+function helpHtml() {
+  const c = s => `<code data-fill="${esc(s)}">${esc(s)}</code>`;
+  return `<div class="help"><b>Decizii pe propunerea curentă</b>
+  <div>${c("da")} ${c("nu")} ${c("da dar 3 paznici")} ${c("da, din rezervă")} ${c("da, fără mesaj public")} ${c("modifică: mesaj: Intrare liberă la Poarta 2")} ${c("da S4")}</div>
+  <b>Paza</b><div>${c("mută 2 paznici din rezervă în Z3")} ${c("mută echipa R în arena")} ${c("mută-l pe Bogdan la Z5")} ${c("pauză Horia")}</div>
+  <b>Mesaje</b><div>${c("anunță șefii: verificați stațiile radio")} ${c("anunță echipa A: culoarul lateral rămâne deschis")} ${c("public Z5: Mâncare fără coadă pe aleea de nord")}</div>
+  <b>Show</b><div>${c("oprește show-ul arena")} ${c("reia show-ul")}</div>
+  <b>Întrebări</b><div>${c("status")} ${c("status Z3")} ${c("cine e în Z1")} ${c("unde e echipa R")}</div>
+  <b>Putere</b><div>${c("deleagă mesajele publice șefului de pază")} ${c("preia tot")} ${c("prag roșu 75")} ${c("anulează ultima")}</div>
+  <b>Simulare</b><div>${c("sari la 23:50")} ${c("accelerează")} ${c("pauză simulare")}</div></div>`;
+}
+
+// ---------- time control ----------
+function setSpeed(v) { S.speed = v; document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s === v)); }
+function jump(t) {
+  const back = t < S.t;
+  if (back) { S.reports = []; S.incidents = []; S.med.forEach(m => { m.busy = null; m.tgt = [...m.home]; }); }
+  S.t = t; resetCrowd();
+  S.script.forEach(s => s.done = s.at < t - 0.5);
+  if (t < 1485) S.flags.exitSug = false;
+  for (const k in S.show) { const sh = S.show[k]; if (back || sh.state === "live") sh.state = t >= sh.ends ? "ended" : (sh.state === "paused" && !back ? "paused" : "live"); }
+  S.sugs.filter(s => s.status === "pending").forEach(s => expire(s, "salt în timp"));
+  S.cool = {};
+  log("sys", `⏩ Salt la ${hhmm(t)}.`);
+  say(`⏩ Am sărit la <b>${hhmm(t)}</b>. Recalculez zonele.`, { rank: 1 });
+  dirty("chat");
+}
+
+// ---------- brand + design tokens ----------
+const LOGO = `<svg viewBox="100 300 880 480" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;fill-rule:evenodd"><path d="M455.316,450.587c144.878,-62.318 300.446,-75.088 347.184,-28.5c46.739,46.589 -32.938,135.007 -177.816,197.325c-144.878,62.318 -300.446,75.088 -347.184,28.5c-46.739,-46.589 32.938,-135.007 177.816,-197.325Zm17.896,17.838c-114.262,49.149 -177.101,118.883 -140.239,155.626c36.862,36.744 159.555,26.672 273.817,-22.477c114.262,-49.149 177.101,-118.883 140.239,-155.626c-36.862,-36.744 -159.555,-26.672 -273.817,22.477Z" fill="#3f88c5"/><path d="M409.25,404.669c223.688,-96.218 463.881,-115.935 536.044,-44.003c72.163,71.932 -50.855,208.448 -274.543,304.666c-223.688,96.218 -463.881,115.935 -536.044,44.003c-72.163,-71.932 50.855,-208.448 274.543,-304.666Zm27.63,27.542c-176.418,75.885 -273.44,183.552 -216.526,240.283c56.914,56.731 246.349,41.181 422.767,-34.704c176.418,-75.885 273.44,-183.552 216.526,-240.283c-56.914,-56.731 -246.349,-41.181 -422.767,34.704Z" fill="#140f2d"/><path d="M522.17,416.812c63.35,-10.132 122.771,34.599 132.612,99.829c9.84,65.23 -33.602,126.414 -96.952,136.547c-63.35,10.132 -122.771,-34.599 -132.612,-99.829c-9.84,-65.23 33.602,-126.414 96.952,-136.547Z" fill="#140f2d" stroke="#f8f8f8" stroke-width="12.5"/></svg>`;
+const F = { mono: "Geist Mono, ui-monospace, Menlo, monospace", disp: "Space Grotesk, Geist, system-ui, sans-serif", sans: "Geist, system-ui, sans-serif" };
+const COL = { ink: "#140f2d", ink2: "#4a4664", ink3: "#7c7893", ok: "#2e9a68", okt: "#1f6e4a", flare: "#e8a44f", flaret: "#8a520f", alert: "#d9493a", alertt: "#b3261e", signal: "#3f88c5" };
+const TONE = { green: COL.okt, yellow: COL.flaret, red: COL.alertt };
+const NS = "http://www.w3.org/2000/svg";
+function setHTML(el, h) { if (el && el._h !== h) { el.innerHTML = h; el._h = h; } }
+
+// ---------- map ----------
+const svg = $("#map");
+const VB0 = { x: 950, y: 220, w: 2890, h: 1770 };
+let vb = { ...VB0 };
+function setVB() { svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
+const DOTS = 72;
+function mpill(x, y, text, o = {}) {
+  const fs = (o.fs || 28) * 1.2, w = text.length * fs * 0.66 + fs * 1.8, h = fs * 1.9;
+  return `<g transform="translate(${x},${y})${o.rot ? ` rotate(${o.rot})` : ""}"><rect x="${(-w / 2).toFixed(0)}" y="${(-h / 2).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="${(h / 2).toFixed(0)}" fill="${o.fill || COL.ink}"${o.stroke ? ` stroke="${o.stroke}" stroke-width="3"` : ""}/><text y="${(fs * 0.36).toFixed(0)}" text-anchor="middle" font-family="${F.mono}" font-size="${fs}" font-weight="600" letter-spacing="${(fs * 0.1).toFixed(1)}" fill="${o.color || "#f8f8f8"}">${text}</text></g>`;
+}
+function mlabel(x, y, text, o = {}) {
+  const fs = (o.fs || 28) * 1.2;
+  return `<text x="${x}" y="${y}" text-anchor="${o.anchor || "middle"}" font-family="${F.mono}" font-size="${fs}" font-weight="500" letter-spacing="${(fs * 0.14).toFixed(1)}" fill="${o.color || COL.ink3}"${o.rot ? ` transform="rotate(${o.rot} ${x} ${y})"` : ""}>${text}</text>`;
+}
+function cloud(id) {
+  const Z = ZONES[id]; let s = (Z.c[0] * 31 + Z.c[1] * 17) % 2147483646 + 1;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let h = "";
+  for (let i = 0; i < DOTS; i++) {
+    const a = r() * 6.2832, d = Math.min(1, Math.sqrt(-2 * Math.log(r() + 1e-9)) * 0.45);
+    h += `<circle cx="${(Z.c[0] + Math.cos(a) * d * Z.r).toFixed(0)}" cy="${(Z.c[1] + Math.sin(a) * d * Z.r * 0.82).toFixed(0)}" r="${(8 + r() * 7).toFixed(1)}" opacity="${(0.4 + r() * 0.5).toFixed(2)}"/>`;
+  }
+  return h;
+}
+function buildMap() {
+  const heat = ["green", "yellow", "red"].map(l => `<radialGradient id="heat-${l}"><stop offset="0" stop-color="${LVL_COL[l]}" stop-opacity=".45"/><stop offset=".55" stop-color="${LVL_COL[l]}" stop-opacity=".18"/><stop offset="1" stop-color="${LVL_COL[l]}" stop-opacity="0"/></radialGradient>`).join("");
+  const zones = CROWD.map(id => {
+    const Z = ZONES[id];
+    return `<g id="zg-${id}" class="zone-c" data-z="${id}">
+      <circle id="zh-${id}" cx="${Z.c[0]}" cy="${Z.c[1]}" r="${(Z.r * 1.4).toFixed(0)}" fill="url(#heat-green)"/>
+      <circle id="zr-${id}" cx="${Z.c[0]}" cy="${Z.c[1]}" r="${Z.r + 14}" fill="none" stroke="${COL.ink}" stroke-width="6" stroke-dasharray="2 16" stroke-linecap="round" opacity="0"/>
+      <circle id="zp-${id}" cx="${Z.c[0]}" cy="${Z.c[1]}" r="${Z.r}" fill="none" stroke="${COL.alert}" stroke-width="7" style="display:none"><animate attributeName="r" values="${(Z.r * 0.9).toFixed(0)};${(Z.r * 1.5).toFixed(0)}" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".85;0" dur="1.6s" repeatCount="indefinite"/></circle>
+      <g id="zd-${id}" fill="${COL.ok}">${cloud(id)}</g>
+      <circle cx="${Z.c[0]}" cy="${Z.c[1]}" r="${Z.r}" fill="transparent"/>
+    </g>`;
+  }).join("");
+  const B = ZONES.BAZA;
+  const base = `<g id="zg-BAZA" class="zone-c" data-z="BAZA"><circle cx="${B.c[0]}" cy="${B.c[1]}" r="${B.r + 30}" fill="rgba(20,15,45,.04)" stroke="${COL.ink3}" stroke-width="4" stroke-dasharray="10 12"/></g>`;
+  const screens = Object.entries(SCREENS).map(([k, s]) => `<g id="sc-${k}" transform="translate(${s.p[0]},${s.p[1]})"><title>${s.name}</title><rect x="-30" y="-18" width="60" height="36" rx="8" fill="${COL.ink}"/><rect class="scr" x="-21" y="-10" width="42" height="20" rx="4" fill="#4a4664"/></g>`).join("");
+  const nodes = [[1580, 470], [2050, 700], [2400, 880], [2650, 960], [2600, 450], [2900, 520], [3480, 560], [3500, 1300], [2780, 1215], [2650, 1380], [3120, 1000], [2440, 1130], [2310, 1380], [1560, 1800], [2300, 1820], [2850, 1720], [3420, 1780], [3480, 1000]];
+  svg.innerHTML = `
+  <defs>${heat}<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <rect x="0" y="0" width="3840" height="2016" fill="#eef0f3"/>
+  <image id="official" href="https://nibiru.net/harta/harta-oficiala-2026-v2.webp" x="0" y="0" width="3840" height="2016" opacity=".95" style="display:none"/>
+  <g id="schema">
+    <rect x="3645" y="0" width="62" height="2016" fill="#f1e5cc"/>
+    <rect x="3707" y="0" width="133" height="2016" fill="#9dc2e3"/><line x1="3707" y1="0" x2="3707" y2="2016" stroke="#3f88c5" stroke-width="6"/>
+    ${mlabel(3780, 1000, "MAREA NEAGRĂ", { rot: 90, color: "#2f6fa6", fs: 36 })}
+    <line x1="3618" y1="0" x2="3618" y2="2016" stroke="#fff" stroke-width="30"/>
+    ${mlabel(3630, 1350, "STR. EMIL COSTINESCU", { rot: -90, fs: 24 })}
+    <line x1="1380" y1="1958" x2="3840" y2="1958" stroke="#fff" stroke-width="30"/>
+    ${mlabel(2500, 1968, "STR. HENRI COANDĂ", { fs: 24 })}
+    <line x1="1453" y1="0" x2="1453" y2="2016" stroke="#cdd1d9" stroke-width="22" stroke-dasharray="5 20"/><line x1="1453" y1="0" x2="1453" y2="2016" stroke="#b7bcc7" stroke-width="5"/>
+    ${mlabel(1418, 1250, "CALE FERATĂ", { rot: -90, fs: 24 })}
+    <rect x="1600" y="70" width="2030" height="250" rx="40" fill="#e3ede1"/>
+    ${mlabel(2615, 300, "CAMPING", { fs: 46, color: "#5f8f68" })}
+    <path d="M1500,400 L2620,390 L2760,470 L3500,490 L3600,600 L3600,1870 L1500,1870 Z" fill="#fbfbfa" stroke="#dfe2e8" stroke-width="6" stroke-linejoin="round"/>
+    <ellipse cx="1990" cy="1410" rx="320" ry="270" fill="#e6efe3"/>
+    ${mlabel(1990, 1262, "PAJIȘTE", { fs: 24, color: "#6f9a77" })}
+    <g stroke="#e2e5eb" stroke-width="34" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1500,450 L2600,450 L2900,520 L3480,560"/><path d="M1580,470 L2050,700 L2400,880 L2650,960"/>
+      <circle cx="2880" cy="1000" r="240"/><path d="M2780,1215 L2650,1380"/><path d="M3480,560 L3500,1300 L3420,1780"/>
+      <path d="M2850,1720 L3380,1790"/><path d="M1560,480 L1560,1800 L2300,1820 L2850,1720"/><ellipse cx="1990" cy="1410" rx="320" ry="270"/>
+      <path d="M3120,1000 L3480,1000"/><path d="M2310,1380 L2440,1130 L2650,960"/>
+    </g>
+    ${nodes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#d3d7df"/>`).join("")}
+    <rect x="2390" y="1640" width="400" height="80" rx="16" fill="${COL.ink}"/>
+    <text x="2590" y="1691" text-anchor="middle" font-family="${F.mono}" font-size="28" font-weight="600" letter-spacing="4" fill="#f8f8f8">NIBIRU ARENA</text>
+    <g transform="rotate(32 3340 640)"><rect x="3175" y="602" width="330" height="76" rx="16" fill="${COL.ink}"/><text x="3340" y="650" text-anchor="middle" font-family="${F.mono}" font-size="26" font-weight="600" letter-spacing="3" fill="#f8f8f8">CENTRAL STAGE</text></g>
+    <circle cx="2870" cy="1000" r="64" fill="#f1f2f5" stroke="#dfe2e8" stroke-width="4"/>${mlabel(2870, 1010, "PIAȚETA", { fs: 24 })}
+    <rect x="3372" y="800" width="106" height="78" rx="12" fill="#f1f2f5" stroke="#dfe2e8" stroke-width="4"/>${mlabel(3425, 848, "LIDL", { fs: 24 })}
+    <g transform="translate(1613,953)"><rect x="-40" y="-40" width="80" height="80" rx="16" fill="#fff" stroke="${COL.alert}" stroke-width="5"/><path d="M-8,-24 h16 v16 h16 v16 h-16 v16 h-16 v-16 h-16 v-16 h16 z" fill="${COL.alert}"/></g>
+    ${mlabel(1613, 1040, "SPITAL", { fs: 24, color: COL.alertt })}
+    <circle cx="2007" cy="887" r="48" fill="none" stroke="#d3d7df" stroke-width="7"/>${mlabel(2007, 966, "ROATA", { fs: 22 })}
+    <rect x="2950" y="1330" width="170" height="110" rx="14" fill="#f1f2f5" stroke="#dfe2e8" stroke-width="4"/>${mlabel(3035, 1394, "HYPE PLAY", { fs: 22 })}
+    <circle cx="1850" cy="1330" r="40" fill="#dbe6d8"/><circle cx="2080" cy="1490" r="55" fill="#dbe6d8"/><circle cx="1960" cy="1560" r="32" fill="#dbe6d8"/>
+    ${mpill(1495, 430, "POARTA 1")}
+    ${mpill(3440, 1840, "POARTA 2")}
+    ${mpill(1014, 282, "AUTOBUZ", { fill: "#fff", color: COL.ink2, stroke: "#dfe2e8", fs: 24 })}
+    ${mlabel(1010, 560, "← PARCARE", { fs: 26, anchor: "start" })}
+    ${mpill(1300, 1925, "GARA COSTINEȘTI", { fill: "#fff", color: COL.ink2, stroke: "#dfe2e8", fs: 24 })}
+  </g>
+  <g id="zonesL">${zones}${base}</g>
+  <g id="screensL">${screens}</g>
+  <g id="incL"></g>
+  <g id="medL">${S.med.map(m => `<g id="md-${m.id}"><title>${m.name}</title><rect x="-24" y="-24" width="48" height="48" rx="11" fill="#fff" stroke="${COL.alert}" stroke-width="5"/><path d="M-5,-15 h10 v10 h10 v10 h-10 v10 h-10 v-10 h-10 v-10 h10 z" fill="${COL.alert}"/></g>`).join("")}</g>
+  <g id="guardsL">${S.guards.map(g => `<g id="gd-${g.id}"><title></title><circle r="20" fill="${TEAMS[g.team].hex}" stroke="#fff" stroke-width="6"/></g>`).join("")}</g>
+  <g id="labelsL">${CROWD.concat("BAZA").map(id => `<g id="zl-${id}" class="zone-c" data-z="${id}"></g>`).join("")}</g>
+  <g id="bubL"></g>`;
+  svg.querySelectorAll(".zone-c").forEach(z => z.addEventListener("click", e => { if (dragMoved) return; S.selZone = S.selZone === z.dataset.z ? null : z.dataset.z; renderZonePanel(); dirty(); e.stopPropagation(); }));
+  setVB();
+}
+
+function setLabel(g, x, y, parts, lv) {
+  const key = parts.map(p => p[0]).join("|") + lv;
+  if (g._key === key) return;
+  g.innerHTML = `<rect fill="#fff" fill-opacity=".95" stroke="rgba(20,15,45,.12)" stroke-width="2"/>${lv ? `<circle r="13" fill="${LVL_COL[lv]}"/>` : ""}<text y="17">${parts.map((p, i) => `<tspan${i ? ' dx="14"' : ""} font-family="${p[2]}" font-size="${p[3]}" font-weight="${p[4]}" fill="${p[1]}">${esc(p[0])}</tspan>`).join("")}</text>`;
+  const t = g.querySelector("text");
+  let w = 0; try { w = t.getBBox().width; } catch (e) { w = 0; }
+  g._key = w ? key : null;
+  if (!w) w = parts.reduce((s, p) => s + p[0].length * p[3] * 0.58 + 14, 0);
+  const dot = lv ? 40 : 0, pad = 30, W = w + dot + pad * 2, H = 84;
+  const r = g.querySelector("rect");
+  r.setAttribute("x", (-W / 2).toFixed(0)); r.setAttribute("y", -H / 2); r.setAttribute("width", W.toFixed(0)); r.setAttribute("height", H); r.setAttribute("rx", H / 2);
+  t.setAttribute("x", (-W / 2 + pad + dot).toFixed(0));
+  const c = g.querySelector("circle"); if (c) c.setAttribute("cx", (-W / 2 + pad + 13).toFixed(0));
+  g.setAttribute("transform", `translate(${x.toFixed(0)},${y.toFixed(0)})`);
+}
+function zoneLabel(id, lv) {
+  const Z = ZONES[id], g = $("#zl-" + id);
+  if (id === "BAZA") return setLabel(g, Z.c[0], Z.c[1] - Z.r - 70, [["REZERVĂ", COL.ink, F.mono, 34, 600], [`${available("BAZA").length} liberi`, COL.ink3, F.sans, 38, 500]], null);
+  const z = S.z[id], a = assigned(id), n = need(id);
+  const y = Z.lb ? Z.c[1] + Z.r + 70 : Z.c[1] - Z.r - 46;
+  const parts = [[Z.short, COL.ink, F.disp, 48, 600]];
+  if (S.layers.crowd) parts.push([Math.round(z.pct) + "%", TONE[lv], F.disp, 48, 700]);
+  parts.push([`👮 ${a}/${n}`, a < n ? COL.alertt : COL.ink3, F.sans, 36, 600]);
+  setLabel(g, Z.c[0], y, parts, S.layers.crowd ? lv : null);
+}
+function renderBubbles() {
+  const L = $("#bubL");
+  const key = S.layers.screens ? Object.entries(S.pub).map(([k, p]) => k + p.msg.ro).join("|") : "";
+  if (L._key === key) return;
+  L.innerHTML = ""; L._key = key;
+  if (!key) return;
+  const placed = [];
+  // same message on several screens of one zone = one bubble (e.g. Arena L/C/R)
+  const groups = {};
+  for (const [k, p] of Object.entries(S.pub)) { const gk = p.msg.ro + "|" + SCREENS[k].zone; (groups[gk] = groups[gk] || { p, ks: [] }).ks.push(k); }
+  const list = Object.values(groups).map(gp => ({ p: gp.p, n: gp.ks.length, s: { p: [gp.ks.reduce((a, k) => a + SCREENS[k].p[0], 0) / gp.ks.length, Math.min(...gp.ks.map(k => SCREENS[k].p[1]))] } })).sort((a, b) => a.s.p[0] - b.s.p[0]);
+  for (const { p, n, s } of list) {
+    let t = p.msg.ro; if (t.length > 28) t = t.slice(0, 27).trim() + "…"; if (n > 1) t += "  ×" + n;
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<path fill="${COL.ink}"/><rect fill="${COL.ink}"/><circle r="10" fill="${p.msg === TPL.pause ? COL.alert : COL.flare}"/><text font-family="${F.sans}" font-size="34" font-weight="600" fill="#f8f8f8" y="12">${esc(t)}</text>`;
+    L.appendChild(g);
+    let w = 0; try { w = g.querySelector("text").getBBox().width; } catch (e) { }
+    if (!w) { L._key = null; w = t.length * 14; }
+    const W = w + 80, H = 66;
+    const rr = g.querySelector("rect"); rr.setAttribute("x", -W / 2); rr.setAttribute("y", -H / 2); rr.setAttribute("width", W); rr.setAttribute("height", H); rr.setAttribute("rx", H / 2);
+    g.querySelector("circle").setAttribute("cx", -W / 2 + 30);
+    g.querySelector("text").setAttribute("x", -W / 2 + 52);
+    const tries = [[0, -78], [0, 82], [0, -152], [0, 156]];
+    let pos = null;
+    for (const [dx, dy] of tries) {
+      const x = s.p[0] + dx, y = s.p[1] + dy, box = [x - W / 2 - 8, y - H / 2 - 6, x + W / 2 + 8, y + H / 2 + 6];
+      if (!placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) { pos = [x, y, dy]; placed.push(box); break; }
+    }
+    if (!pos) { g.remove(); continue; }
+    g.setAttribute("transform", `translate(${pos[0]},${pos[1]})`);
+    const up = pos[2] < 0, near = Math.abs(pos[2]) < 120;
+    g.querySelector("path").setAttribute("d", near ? (up ? `M-11,${H / 2 - 2} L11,${H / 2 - 2} L0,${H / 2 + 13} Z` : `M-11,${-H / 2 + 2} L11,${-H / 2 + 2} L0,${-H / 2 - 13} Z`) : "");
+  }
+}
+function renderMapSlow() {
+  const act = actor();
+  const mine = act.rank === 1 ? TEAMS[act.team].zones : null;
+  for (const id of CROWD) {
+    const lv = level(id), z = S.z[id];
+    const heat = $("#zh-" + id), dots = $("#zd-" + id);
+    heat.setAttribute("fill", `url(#heat-${lv})`);
+    heat.style.display = S.layers.crowd ? "" : "none";
+    heat.setAttribute("opacity", clamp(0.3 + z.pct / 105, 0.3, 1).toFixed(2));
+    if (dots._lv !== lv) { dots.setAttribute("fill", LVL_COL[lv]); dots._lv = lv; }
+    const k = S.layers.crowd ? Math.round(clamp(z.pct, 0, 110) / 110 * DOTS) : 0;
+    if (dots._k !== k) { const cs = dots.children; for (let i = 0; i < cs.length; i++) cs[i].style.display = i < k ? "" : "none"; dots._k = k; }
+    $("#zp-" + id).style.display = lv === "red" && S.layers.crowd ? "" : "none";
+    const hl = S.selZone === id || (S.hl && ZONES[id].team === S.hl);
+    $("#zr-" + id).setAttribute("opacity", hl ? .9 : 0);
+    const dim = mine && !mine.includes(id);
+    $("#zg-" + id).style.opacity = dim ? .25 : 1;
+    $("#zl-" + id).style.opacity = dim ? .45 : 1;
+    zoneLabel(id, lv);
+  }
+  zoneLabel("BAZA", null);
+  for (const k in SCREENS) {
+    const el = $("#sc-" + k), p = S.pub[k];
+    el.style.display = S.layers.screens ? "" : "none";
+    el.querySelector(".scr").setAttribute("fill", p ? (p.msg === TPL.pause ? COL.alert : COL.flare) : "#4a4664");
+    if (p) el.setAttribute("filter", "url(#glow)"); else el.removeAttribute("filter");
+  }
+  renderBubbles();
+  const IC = { crush: ["!", COL.alert], medical: ["+", COL.signal], fight: ["!", "#c46e28"], fire: ["!", COL.alert], crowd: ["!", COL.flare] };
+  setHTML($("#incL"), S.incidents.filter(i => IC[i.type]).map(i => `<g transform="translate(${i.pos[0].toFixed(0)},${(i.pos[1] - 64).toFixed(0)})"><circle r="30" fill="${IC[i.type][1]}" opacity=".25"><animate attributeName="r" values="30;56;30" dur="1.2s" repeatCount="indefinite"/></circle><circle r="28" fill="${IC[i.type][1]}" stroke="#fff" stroke-width="5"/><text y="13" text-anchor="middle" font-family="${F.disp}" font-size="38" font-weight="700" fill="#fff">${IC[i.type][0]}</text></g>`).join(""));
+  $("#official").style.display = S.layers.official ? "" : "none";
+  $("#schema").style.display = S.layers.official ? "none" : "";
+}
+function renderMapFast() {
+  const act = actor();
+  const mineZ = act.rank === 1 ? TEAMS[act.team].zones : null;
+  for (const g of S.guards) {
+    const el = g._el || (g._el = $("#gd-" + g.id));
+    if (!el) continue;
+    el.setAttribute("transform", `translate(${g.pos[0].toFixed(0)},${g.pos[1].toFixed(0)})`);
+    const me = S.role === "guard" && g.id === S.roleGuard;
+    const st = `${g.status}|${me}|${S.layers.guards}|${S.hl}|${mineZ ? act.team : ""}|${g.zone}`;
+    if (el._st === st) continue;
+    el._st = st;
+    const c = el.firstElementChild.nextElementSibling;
+    c.setAttribute("r", me ? 30 : 20);
+    c.setAttribute("stroke", g.status === "moving" ? COL.ink : me ? COL.flare : "#fff");
+    c.setAttribute("stroke-width", me ? 9 : 6);
+    let op = g.status === "break" ? .3 : 1;
+    if (S.hl && g.team !== S.hl) op = .15;
+    if (mineZ && g.team !== act.team && !mineZ.includes(g.zone)) op = .15;
+    el.style.opacity = op;
+    el.style.display = S.layers.guards ? "" : "none";
+    el.firstElementChild.textContent = `${g.name} · Echipa ${g.team} · ${ZONES[g.zone].short} · ${({ post: "pe post", moving: "în deplasare", break: "pauză" })[g.status]}`;
+  }
+  for (const m of S.med) { const el = $("#md-" + m.id); if (el) el.setAttribute("transform", `translate(${m.pos[0].toFixed(0)},${m.pos[1].toFixed(0)})`); }
+}
+// pan & zoom
+let dragging = null, dragMoved = false;
+svg.addEventListener("mousedown", e => { dragging = { x: e.clientX, y: e.clientY, vb: { ...vb } }; dragMoved = false; svg.classList.add("drag"); });
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+  const r = svg.getBoundingClientRect(), k = Math.max(vb.w / r.width, vb.h / r.height);
+  const dx = (e.clientX - dragging.x) * k, dy = (e.clientY - dragging.y) * k;
+  if (Math.abs(dx) + Math.abs(dy) > 8) dragMoved = true;
+  vb.x = dragging.vb.x - dx; vb.y = dragging.vb.y - dy; setVB();
+});
+window.addEventListener("mouseup", () => { dragging = null; svg.classList.remove("drag"); setTimeout(() => dragMoved = false, 0); });
+svg.addEventListener("click", () => { if (!dragMoved && S.selZone) { S.selZone = null; renderZonePanel(); dirty(); } });
+function zoom(f, cx, cy) {
+  const nw = clamp(vb.w * f, 700, 3840), nh = nw * (VB0.h / VB0.w);
+  cx = cx ?? vb.x + vb.w / 2; cy = cy ?? vb.y + vb.h / 2;
+  vb = { x: cx - (cx - vb.x) * (nw / vb.w), y: cy - (cy - vb.y) * (nh / vb.h), w: nw, h: nh }; setVB();
+}
+svg.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect(), k = Math.max(vb.w / r.width, vb.h / r.height);
+  const ox = (r.width - vb.w / k) / 2, oy = (r.height - vb.h / k) / 2;
+  zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, vb.x + (e.clientX - r.left - ox) * k, vb.y + (e.clientY - r.top - oy) * k);
+}, { passive: false });
+$("#zin").onclick = () => zoom(1 / 1.25); $("#zout").onclick = () => zoom(1.25); $("#zreset").onclick = () => { vb = { ...VB0 }; setVB(); };
+
+function renderZonePanel() {
+  const box = $("#zonePanel"), id = S.selZone;
+  if (!id || S.role === "guard") { box.dataset.z = ""; setHTML(box, ""); return; }
+  if (box.dataset.z !== id || !box.querySelector(".zp")) { box.dataset.z = id; box._h = null; box.innerHTML = `<div class="zp"><button class="x" data-close="1" title="Închide">✕</button><div class="zp-body"></div><div class="zp-btns"></div></div>`; }
+  const Z = ZONES[id], z = S.z[id], lv = level(id), act = actor();
+  const gs = S.guards.filter(g => g.zone === id);
+  const sc = Object.keys(SCREENS).filter(k => SCREENS[k].zone === id);
+  let body = `<span class="eyebrow">${id === "BAZA" ? "Rezerva de intervenție" : id + " · " + TEAMS[Z.team].name}</span><h3>${esc(Z.name)}</h3>`;
+  if (Z.crowd === false) body += `<div class="row"><span>Disponibili acum</span><b>${available("BAZA").length}</b></div>`;
+  else {
+    const pts = z.hist.slice(-25), yT = v => (46 - clamp(v, 0, 110) / 110 * 42).toFixed(1);
+    body += `<div style="display:flex;align-items:baseline;gap:10px"><span class="big" style="color:${TONE[lv]}">${Math.round(z.pct)}%</span><span style="color:var(--ink3);font-size:12.5px">${sign(z.trend)}% în 10 min</span></div>`;
+    if (pts.length > 1) body += `<svg width="100%" height="48" viewBox="0 0 280 48" preserveAspectRatio="none" style="display:block;margin:6px 0 4px"><line x1="0" x2="280" y1="${yT(S.th.red)}" y2="${yT(S.th.red)}" stroke="${COL.alert}" stroke-dasharray="3 4" opacity=".5"/><polyline fill="none" stroke="${LVL_COL[lv]}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p, i) => `${(i / (pts.length - 1) * 280).toFixed(1)},${yT(p[1])}`).join(" ")}"/></svg>`;
+    body += `<div class="row"><span>Paznici</span><b style="color:${assigned(id) < need(id) ? COL.alertt : COL.ink}">${assigned(id)} din ${need(id)} necesari</b></div>`;
+  }
+  body += `<div class="row"><span>Șef echipă</span><b>${TEAMS[Z.team].lead} · canal ${TEAMS[Z.team].radio}</b></div>`;
+  body += `<div class="chips">${gs.map(g => `<span class="gtag"><i style="background:${TEAMS[g.team].hex}"></i>${esc(g.name)}${g.status === "moving" ? " →" : g.status === "break" ? " · pauză" : ""}</span>`).join("") || '<span class="mut" style="font-size:12px">niciun paznic</span>'}</div>`;
+  if (sc.length) body += sc.map(k => `<div class="row"><span>📣 ${SCREENS[k].name}</span><span style="text-align:right">${S.pub[k] ? "„" + esc(S.pub[k].msg.ro) + "”" : "program normal"}</span></div>`).join("");
+  setHTML(box.querySelector(".zp-body"), body);
+  const btns = act.rank >= 1 && Z.crowd !== false ? `<button class="btn btn-ink sm" data-fill="mută 2 paznici în ${id}" data-send="1">+2 paznici</button><button class="btn btn-white sm" data-fill="anunță ${id}: ">Mesaj pază</button>${sc.length ? `<button class="btn btn-white sm" data-fill="public ${id}: ">Mesaj public</button>` : ""}${STAGE_OF[id] ? `<button class="btn btn-white sm" style="color:var(--alertt)" data-fill="oprește show-ul ${STAGE_OF[id] === "A" ? "arena" : "central"}" data-send="1">Oprește show-ul</button>` : ""}` : "";
+  setHTML(box.querySelector(".zp-btns"), btns);
+}
+
+// ---------- panels ----------
+let _dirty = { all: true, chat: true };
+function dirty(what) { _dirty.all = true; if (what === "chat") _dirty.chat = true; }
+function teamAck(team) {
+  let tot = 0, ok = 0;
+  for (const o of S.orders) if (!o.revoked && S.t - o.t < 20) for (const r of o.rcpt) if (r.team === team) { tot++; if (o.acks[r.id]) ok++; }
+  return tot ? { tot, ok } : null;
+}
+function overall() {
+  if (Object.values(S.show).some(s => s.state === "paused")) return ["bad", "Show oprit"];
+  if (S.sugs.some(s => s.status === "pending" && s.sev === "critical")) return ["bad", "Alertă critică"];
+  const red = CROWD.filter(id => level(id) === "red").length, yel = CROWD.filter(id => level(id) === "yellow").length;
+  if (red) return ["bad", red === 1 ? "1 zonă roșie" : red + " zone roșii"];
+  if (yel) return ["warn", "Atenție"];
+  return ["ok", "Totul ok"];
+}
+function renderHeader() {
+  $("#clock").textContent = hhmm(S.t);
+  $("#day").textContent = (S.t >= 1440 ? "Dum" : "Sâm") + (S.speed ? ` · ${S.speed}×` : " · pauză");
+  const [c, t] = overall(), p = $("#statusPill");
+  if (p._h !== c + t) { p.className = "pill " + c; p.textContent = t; p._h = c + t; }
+}
+function renderKpis() {
+  const act = actor();
+  const ids = act.rank === 1 ? TEAMS[act.team].zones.filter(z => ZONES[z].crowd !== false) : CROWD;
+  const worst = ids.slice().sort((a, b) => S.z[b].pct - S.z[a].pct)[0], lv = level(worst);
+  const red = ids.filter(i => level(i) === "red").length, yel = ids.filter(i => level(i) === "yellow").length;
+  const gs = act.rank === 1 ? S.guards.filter(g => g.team === act.team) : S.guards;
+  const post = gs.filter(g => g.status === "post").length, mov = gs.filter(g => g.status === "moving").length, brk = gs.filter(g => g.status === "break").length;
+  const pend = S.sugs.filter(s => s.status === "pending" && canSee(s, act));
+  const oldest = pend.length ? Math.round((S.t - Math.min(...pend.map(s => s.t))) * 60) : 0;
+  let tot = 0, ok = 0; const miss = [];
+  for (const o of S.orders) if (!o.revoked && S.t - o.t < 15) for (const r of o.rcpt) if (act.rank >= 2 || r.team === act.team) { tot++; if (o.acks[r.id]) ok++; else miss.push(r.name); }
+  const A = S.show.A, Bs = S.show.B;
+  const tiles = [
+    ["Cel mai aglomerat", `<span style="color:${TONE[lv]}">${ZONES[worst].short} ${Math.round(S.z[worst].pct)}%</span>`, red + yel ? `${red ? red + (red === 1 ? " zonă roșie" : " zone roșii") : ""}${red && yel ? " · " : ""}${yel ? yel + (yel === 1 ? " galbenă" : " galbene") : ""}` : "toate zonele sunt verzi"],
+    ["Pază pe post", `${post}<small>/ ${gs.length}</small>`, `rezervă ${available("BAZA").length} · ${mov} în drum · ${brk} în pauză`],
+    ["De decis", `<span style="color:${pend.length ? COL.flaret : COL.okt}">${pend.length}</span>`, pend.length ? `cea mai veche: ${oldest < 90 ? oldest + " s" : Math.round(oldest / 60) + " min"}` : "nimic în așteptare"],
+    ["Ordine confirmate", tot ? `<span style="color:${ok === tot ? COL.okt : COL.ink}">${Math.round(ok / tot * 100)}%</span>` : "—", tot ? (miss.length ? `lipsesc: ${miss.slice(0, 2).join(", ")}${miss.length > 2 ? " +" + (miss.length - 2) : ""}` : `toți ${tot} au confirmat`) : "niciun ordin în ultimele 15 min"],
+    ["Scene", A.state === "paused" ? `<span style="color:${COL.alertt}">Arena oprită</span>` : `Arena ${A.state === "live" ? "live" : "gata"}`, `Central ${Bs.state === "live" ? "live" : Bs.state === "paused" ? "oprită" : "gata"} · Arena până la ${hhmm(A.ends)}`],
+  ];
+  setHTML($("#kpis"), tiles.map(([l, v, s]) => `<div class="kpi inset"><div class="eyebrow">${l}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join(""));
+}
+function renderTeams() {
+  const act = actor();
+  const sub = act.rank === 3 ? `<span class="chain"><b>Tu</b><span class="arr">→</span>${CHAIN.safety}<span class="arr">→</span>${CHAIN.chief}<span class="arr">→</span>6 șefi<span class="arr">→</span>${S.guards.length} paznici</span>`
+    : act.rank === 2 ? `<span class="chain">Organizator<span class="arr">→</span><b>${CHAIN.chief} (tu)</b><span class="arr">→</span>6 echipe</span>`
+    : `<span class="chain">${CHAIN.chief}<span class="arr">→</span><b>${TEAMS[act.team].lead} (tu)</b><span class="arr">→</span>${S.guards.filter(g => g.team === act.team).length} paznici</span>`;
+  setHTML($("#teamsSub"), sub);
+  $("#powerMenu").style.display = act.rank >= 2 ? "" : "none";
+  const keys = act.rank === 1 ? [act.team] : Object.keys(TEAMS);
+  const el = $("#teams"); el.className = "teams" + (act.rank === 1 ? " one" : "");
+  setHTML(el, keys.map(k => {
+    const T = TEAMS[k], gs = S.guards.filter(g => g.team === k), ack = teamAck(k);
+    const lvs = T.zones.map(z => ZONES[z].crowd === false ? "base" : level(z));
+    const worst = lvs.includes("red") ? "red" : lvs.includes("yellow") ? "yellow" : "";
+    const zs = T.zones.map((z, i) => `<span class="zd ${lvs[i]}" title="${esc(ZONES[z].short)}${ZONES[z].crowd === false ? "" : " · " + Math.round(S.z[z].pct) + "%"}"></span>`).join("");
+    const list = act.rank === 1 ? `<div class="glist">${gs.map(g => `<span class="gtag" data-fill="mută-l pe ${esc(g.name.split(" ")[0])} în "><i style="background:${g.status === "break" ? "#c9c6d6" : T.hex}"></i>${esc(g.name)} <em>${ZONES[g.zone].short}${g.status === "moving" ? " →" : g.status === "break" ? " · pauză" : ""}</em></span>`).join("")}</div>` : "";
+    return `<div class="tt ${worst} ${S.hl === k ? "on" : ""}" data-team="${k}" title="Click: arată echipa pe hartă · zone: ${T.zones.map(z => ZONES[z].short).join(", ")}"><div class="t1"><span class="dot" style="background:${T.hex}"></span><span class="nm">${T.name.replace("Echipa ", "")}</span><span class="grow"></span>${zs}</div><div class="t2"><span class="ld">${T.lead} · canal ${T.radio}</span><span class="grow"></span><span class="n" style="font:500 11px var(--mono);color:var(--ink3)">${gs.length}</span></div>${ack ? `<div class="ack" title="${ack.ok}/${ack.tot} confirmări"><i style="width:${(ack.ok / ack.tot * 100).toFixed(0)}%"></i></div>` : ""}${list}</div>`;
+  }).join(""));
+}
+function renderPower() {
+  const act = actor();
+  $("#powerDrop").innerHTML = `<span class="eyebrow">Cine aprobă ce</span>` + Object.entries(DELEG).map(([k, l]) => `<div class="prow"><span>${l}</span>${act.rank === 3 ? `<button class="pill ink nodot" data-deleg="${k}">${RANK_NAME[RANK[S.deleg[k]]]}</button>` : `<b>${RANK_NAME[RANK[S.deleg[k]]]}</b>`}</div>`).join("") + `<p class="pnote">${act.rank === 3 ? "Click pe un nivel ca să-l schimbi. Tu poți aproba oricând orice." : "Doar organizatorul schimbă cine aprobă."}</p>`;
+}
+const LOG_COL = { org: COL.flare, chief: COL.alert, lead: COL.signal, guard: "#c9c6d6", sys: COL.ink3 };
+function renderFeed() {
+  const act = actor();
+  document.querySelectorAll("#feedTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.feedTab));
+  let h = "";
+  if (S.feedTab === "log") {
+    const allowed = act.rank >= 2 ? ["org", "chief", "sys"] : ["org", "chief", "sys", "lead", "guard"];
+    const rows = S.log.filter(l => allowed.includes(l.lvl) && (act.rank >= 2 || !l.team || l.team === act.team)).slice(-80).reverse();
+    h = rows.map(l => `<div class="lg ${l.lvl}"><span class="t">${hhmm(l.t)}</span><span class="d" style="background:${LOG_COL[l.lvl]}"></span><span class="x">${esc(l.text)}</span></div>`).join("") || `<div class="empty">Jurnalul e gol.</div>`;
+  } else {
+    for (const sh of Object.values(S.show)) if (sh.state === "paused") h += `<div class="act stop"><div class="top"><span class="pill bad" style="background:var(--alert);color:#fff">Oprit</span><span class="x"><b>${sh.name}</b> · de ${Math.round((S.t - sh.pausedAt) * 60)} s</span></div><div style="margin-top:4px;font-size:12px">Scrie „reia show-ul” când zona e sigură.</div></div>`;
+    const orders = S.orders.filter(o => !o.revoked && S.t - o.t < 15 && (act.rank >= 2 || o.rcpt.some(r => r.team === act.team))).slice(-6).reverse();
+    for (const o of orders) {
+      const n = o.rcpt.length, ok = Object.keys(o.acks).length, miss = o.rcpt.filter(r => !o.acks[r.id]);
+      h += `<div class="act"><div class="top"><span>📟</span><span class="x">${esc(toLabel(o.to))}: ${esc(o.do)}</span><b>${ok}/${n}</b></div><div class="bar"><i style="width:${(ok / n * 100).toFixed(0)}%"></i></div>${miss.length && S.t - o.t > 0.8 ? `<div class="miss">Lipsesc: ${miss.slice(0, 3).map(r => esc(r.name)).join(", ")}${miss.length > 3 ? " +" + (miss.length - 3) : ""}</div>` : ""}</div>`;
+    }
+    const groups = {};
+    for (const [k, p] of Object.entries(S.pub)) (groups[p.msg.ro] = groups[p.msg.ro] || { p, k: [] }).k.push(k);
+    for (const [msg, gp] of Object.entries(groups)) h += `<div class="act"><div class="top"><span>📣</span><span class="x">„${esc(msg)}”</span><span class="mut" style="font-size:11.5px;white-space:nowrap">${gp.k.length === 1 ? SCREENS[gp.k[0]].name : gp.k.length + " ecrane"} · ${gp.p.until ? Math.max(0, Math.round(gp.p.until - S.t)) + " min" : "până la revocare"}</span></div></div>`;
+    if (!h) h = `<div class="empty">Nimic activ. Houston urmărește zonele și îți scrie când e nevoie.</div>`;
+  }
+  setHTML($("#feed"), h);
+}
+function describe(a) {
+  const L = [];
+  for (const m of a.moves || []) L.push(`👮 <b>+${m.n}</b> ${m.n === 1 ? "paznic" : "paznici"} din ${m.from === "BAZA" ? "rezervă" : ZONES[m.from].short} → <b>${ZONES[m.to].short}</b> <span class="mut">· ~${eta(m.from, m.to)} min</span>`);
+  for (const id of a.breaks || []) L.push(`☕ Pauză 30 min: <b>${guardById(id).name}</b>`);
+  for (const st of a.staff || []) L.push(`📟 Pază (${resolveRcpt(st.to).length}): „${esc(st.do)}”`);
+  for (const p of a.pub || []) L.push(`📣 ${p.screens.length === 1 ? SCREENS[p.screens[0]].name : p.screens.length + " ecrane"}: „${esc(p.msg.ro)}”${p.at ? ` <span class="mut">· la ${hhmm(p.at)}</span>` : ""}`);
+  if (a.stop) L.push(`⛔ <b>Oprește show-ul ${S.show[a.stop].name}</b> <span class="mut">· monitor artist + regie</span>`);
+  if (a.resume) L.push(`▶ Reia show-ul ${S.show[a.resume].name}`);
+  if (a.med) L.push(`🚑 ${S.med.find(m => m.id === a.med.unit).name} → ${ZONES[a.med.to].short}`);
+  if (a.delay) L.push(`⏱ peste ${a.delay} min`);
+  return L.length ? L : ["(fără acțiuni)"];
+}
+function cardHtml(s, act) {
+  const can = act.rank >= s.needs && inScope(s.actions, act);
+  const open = s.status === "pending";
+  const sevPill = { info: "mute", yellow: "warn", red: "bad", critical: "bad" }[s.sev];
+  const st = s.status === "approved" ? `<span class="pill ok">Aprobat</span>` : s.status === "rejected" ? `<span class="pill mute">Respins</span>` : s.status === "expired" ? `<span class="pill mute">Expirat</span>` : s.status === "scheduled" ? `<span class="pill warn">Programat</span>` : `<span class="pill ${sevPill}">${SEV_NAME[s.sev]}</span>`;
+  const out = s.status === "approved" ? `<div class="out">✓ Aprobat de ${esc(s.by)} la ${hhmm(s.decided)}. În execuție.</div>` : s.status === "rejected" ? `<div class="out no">✕ Respins de ${esc(s.by)}${s.reason ? ": „" + esc(s.reason) + "”" : ""}</div>` : s.status === "expired" ? `<div class="out no">Nu mai e necesar: ${esc(s.note)}</div>` : s.status === "scheduled" ? `<div class="out no">⏱ Programat</div>` : "";
+  return `<div class="sc ${s.sev} ${open ? "" : "done"}">
+    <div class="top"><span class="eyebrow">${s.id} · detectat ${hhmm(s.t)}</span><span class="grow"></span>${st}</div>
+    <div class="ttl">${s.title}</div>
+    <div class="why">${s.why.slice(0, 2).join("<br>")}${s.requestedBy ? `<br>Cerut de ${esc(s.requestedBy)}.` : ""}${s.recommendedBy ? `<br><span class="rec">${esc(s.recommendedBy)} recomandă DA.</span>` : ""}</div>
+    <div class="acts">${describe(s.actions).map(x => `<div>${x}</div>`).join("")}</div>
+    ${s.changes.length ? `<div class="chg">✎ ${s.changes.map(esc).join(" · ")}</div>` : ""}
+    ${open ? `<div class="row"><button class="btn btn-ink" data-sug="${s.id}" data-a="ok">${can ? "Confirmă" : "Recomandă"}</button><button class="btn btn-white" data-sug="${s.id}" data-a="ed">Modifică</button><button class="btn btn-text" data-sug="${s.id}" data-a="no">Respinge</button><span class="grow"></span><span class="eyebrow">decide: ${RANK_NAME[s.needs]}</span></div>` : out}
+  </div>`;
+}
+let chatLen = -1;
+const AV = `<span class="av">${LOGO}</span>`;
+function renderChat() {
+  const act = actor(), box = $("#chat");
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const items = S.chat.filter(m => {
+    if (m.who === "u") return act.rank >= m.rank && (act.rank >= 2 || m.team === act.team);
+    if (m.sug) return canSee(S.sugs.find(x => x.id === m.sug), act);
+    return act.rank >= 2 ? true : (m.rank <= act.rank && (!m.team || m.team === act.team));
+  });
+  const html = items.map(m => {
+    if (m.sug) return cardHtml(S.sugs.find(x => x.id === m.sug), act);
+    if (m.who === "u") return `<div class="m u"><div style="min-width:0"><div class="who">${esc(m.by)} · ${hhmm(m.t)}</div><div class="b">${m.html}</div></div></div>`;
+    return `<div class="m">${AV}<div class="b">${m.html}<span class="tm">${hhmm(m.t)}</span></div></div>`;
+  }).join("");
+  if (box._h !== html) { box.innerHTML = html; box._h = html; if (atBottom || items.length !== chatLen) box.scrollTop = box.scrollHeight; }
+  chatLen = items.length;
+  const pend = S.sugs.filter(s => s.status === "pending" && canSee(s, act));
+  const top = pend.find(s => s.sev === "critical") || pend[pend.length - 1];
+  const chips = top ? ["da", "nu", "da dar 3 paznici", "da, fără mesaj public"] : act.rank >= 2 ? ["status", "unde e echipa R", "anunță șefii: ", "ajutor"] : ["status", "ajutor"];
+  setHTML($("#chips"), chips.map(c => `<button data-fill="${esc(c)}" ${c.endsWith(": ") ? "" : 'data-send="1"'}>${esc(c)}</button>`).join(""));
+  const p = $("#pend"); p.className = "pill " + (pend.length ? "warn" : "ok"); p.textContent = pend.length ? `${pend.length} de decis` : "la zi";
+  $("#chatSub").textContent = act.rank === 3 ? "propune · tu decizi tot" : act.rank === 2 ? "vezi toată paza · decizi ce ți s-a delegat" : `echipa ${act.team} · doar zonele tale`;
+}
+function renderGuardView() {
+  const app = $("#app");
+  if (S.role !== "guard") { if (app.classList.contains("guard")) { app.classList.remove("guard"); setHTML($("#guardView"), ""); } return; }
+  app.classList.add("guard");
+  const g = guardById(S.roleGuard), Z = ZONES[g.zone], lv = level(g.zone), T = TEAMS[g.team];
+  const mine = S.orders.filter(o => !o.revoked && o.rcpt.some(r => r.id === g.id)).slice(-3).reverse();
+  const shift = S.t - g.since;
+  const LVT = { green: ["Zona ta e verde", "Totul e ok. Rămâi la post."], yellow: ["Zona ta e galbenă", "Fii atent la presiune. Ține culoarele libere."], red: ["Zona ta e roșie", "Urmează ordinele de mai jos."] };
+  const reps = S.reports.filter(r => r.guard === g.id).slice(-4).reverse();
+  const flow = reps.length ? reps.map(r => {
+    const sug = S.sugs.find(s => s.zone === r.zone && s.t >= r.t - 0.01 && (r.type === "crush" ? s.key.startsWith("crush") : true));
+    const y = c => `<div class="st ${c ? "y" : ""}">`;
+    return `<div class="fi"><b>${REPORTS[r.type].icon} ${REPORTS[r.type].label}</b> <span class="mut">· ${hhmm(r.t)} · ${ZONES[r.zone].short}</span>
+      ${y(1)}✓ Trimis</div>
+      ${y(r.seenLead)}${r.seenLead ? "✓" : "…"} Văzut de ${T.lead} (șeful tău)</div>
+      ${y(sug)}${sug ? "✓ Houston: " + esc(stripTags(sug.title)) : r.type === "crush" ? "… Houston așteaptă a doua confirmare" : "✓ Houston: înregistrat"}</div>
+      ${sug ? `${y(sug.status === "approved")}${sug.status === "approved" ? "✓ Aprobat de " + esc(sug.by) : sug.status === "rejected" ? "✕ Respins de " + esc(sug.by) : "⏳ Așteaptă decizia: " + RANK_NAME[sug.needs]}</div>` : ""}</div>`;
+  }).join("") : `<div class="empty">Nicio raportare încă. Apasă un buton pe telefon și urmărește aici drumul ei.</div>`;
+  setHTML($("#guardView"), `
+    <div class="gv-explain"><span class="eyebrow">Ce vede un paznic</span><h2>Un telefon, o zonă,<br>șase butoane.</h2>
+      <p>Paznicul nu vede alte zone, procente sau decizii. Vede doar ce îl privește, ca să nu se piardă în zgomot.</p>
+      <ul><li><b>O apăsare = un raport.</b> Merge pe întuneric, în zgomot, cu mănuși.</li>
+      <li>Raportul ajunge întâi la <b>${T.lead}</b>, apoi la Houston.</li>
+      <li>2 × „Persoane căzute” în 90 s: alertă critică la organizator, cu „Oprește show-ul”.</li>
+      <li>Ordinele vin ca un card scurt. „Am înțeles” e obligatoriu.</li></ul>
+      <p style="margin-top:14px"><b>Încearcă:</b> apasă de două ori <b style="color:var(--alertt)">Persoane căzute</b>, apoi treci pe „Organizator”.</p></div>
+    <div class="phone"><div class="screen">
+      <div class="sbar"><span>${hhmm(S.t)}</span><span>HOUSTON · STAFF</span><span>●●● 4G</span></div>
+      <div class="pid"><div class="nm">${esc(g.name)}</div><div class="sb"><span style="color:${T.hex}">●</span> ${T.name} · tură ${Math.floor(shift / 60)}h${String(Math.floor(shift % 60)).padStart(2, "0")}</div><div class="sb">${Z.name}${g.status === "moving" ? " · în deplasare" : ""}</div>
+        <div class="zbig ${lv}"><b>${LVT[lv][0]}</b>${LVT[lv][1]}</div></div>
+      <div class="pcards">${mine.length ? mine.map(o => `<div class="pc ${o.sev === "critical" ? "crit" : ""}"><div class="h">${o.sev === "critical" || o.sev === "red" ? "🔴 " : o.sev === "yellow" ? "🟡 " : ""}${esc(o.what)}</div>
+        <div class="l"><span>FACI</span><span>${esc(o.do)}</span></div><div class="l"><span>PÂNĂ</span><span>${esc(o.until)}</span></div><div class="l"><span>CONTACT</span><span>${esc(o.contact)}</span></div>
+        ${o.acks[g.id] ? `<div class="ok">✓ Confirmat la ${hhmm(o.acks[g.id])}</div>` : `<button data-ack="${o.id}">Am înțeles</button>`}</div>`).join("") : `<div class="empty" style="text-align:center;margin-top:24px">Niciun ordin. Ești pe post.<br><span style="font-size:11.5px">Șef: ${T.lead} · canal ${T.radio}</span></div>`}</div>
+      <div class="pbtns">${Object.entries(REPORTS).map(([k, R]) => `<button data-rep="${k}" style="background:${R.bg};color:${R.fg}">${R.icon} ${R.label}<small>${R.sub}</small></button>`).join("")}</div>
+    </div></div>
+    <div class="glass card gv-flow"><div class="card-h"><h2>Drumul raportului tău</h2></div>${flow}</div>`);
+}
+function renderLegend() {
+  setHTML($("#legend"), `<span><i style="background:${LVL_COL.green}"></i>sub ${S.th.yellow}%</span><span><i style="background:${LVL_COL.yellow}"></i>${S.th.yellow}–${S.th.red}%</span><span><i style="background:${LVL_COL.red}"></i>peste ${S.th.red}%</span><span class="sep"></span><span>👮 6/7 = paznici / necesari</span><span class="sep"></span><span><i style="background:#fff;box-shadow:0 0 0 2px ${COL.ink}"></i>în drum</span><span>📣 mesaj pe ecran</span>`);
+}
+function renderLayers() {
+  const L = [["crowd", "Aglomerare"], ["guards", "Pază"], ["screens", "Ecrane"], ["official", "Harta oficială"]];
+  $("#layers").innerHTML = L.map(([k, l]) => `<button data-layer="${k}" class="${S.layers[k] ? "on" : ""}">${l}</button>`).join("");
+}
+function renderMonitor() {
+  const sh = Object.values(S.show).find(s => s.state === "paused");
+  setHTML($("#monitor"), sh ? `<div class="monitor"><span class="eyebrow" style="color:#ffb4a9">Monitor artist · ${esc(sh.name)}</span><b>OPRIȚI MUZICA</b><p>Problemă în fața scenei. Rămâneți pe scenă și cereți publicului un pas înapoi.</p><span class="eyebrow" style="color:#a9a4c2">scrie „reia show-ul” când e sigur</span></div>` : "");
+}
+let toastT = 0;
+function flash(text) { const t = $("#toast"); t.textContent = "⚠ " + text; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = "none", 6000); }
+
+let lastPanels = 0;
+function render(now) {
+  if (S.role !== "guard") renderMapFast();
+  if (now - lastPanels > 250 || _dirty.chat) {
+    lastPanels = now;
+    renderHeader();
+    renderGuardView();
+    if (S.role !== "guard") {
+      renderMapSlow(); renderKpis(); renderTeams(); renderFeed(); renderMonitor();
+      if (_dirty.chat) renderChat();
+      if (S.selZone) renderZonePanel();
+      _dirty = { all: false, chat: false };
+    } else _dirty.all = false;
+  }
+}
+let last = performance.now();
+function loop(now) {
+  const dtR = Math.min(0.5, (now - last) / 1000); last = now;
+  if (S.speed > 0) { step(dtR * S.speed / 60); _dirty.all = true; }
+  render(now);
+  requestAnimationFrame(loop);
+}
+
+// ---------- events ----------
+function fillInput(text, send) { const i = $("#in"); if (send) { handle(text); i.value = ""; } else { i.value = text; i.focus(); i.setSelectionRange(text.length, text.length); } }
+function bindChat() { $("#inbox").onsubmit = e => { e.preventDefault(); const v = $("#in").value; $("#in").value = ""; handle(v); }; }
+function closeMenus(except) { document.querySelectorAll(".menu.open").forEach(m => { if (m !== except) m.classList.remove("open"); }); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sug]");
+  if (b) {
+    const s = S.sugs.find(x => x.id === b.dataset.sug), act = actor();
+    if (b.dataset.a === "ok") { userSay("da " + s.id); decide(s, true, act); }
+    else if (b.dataset.a === "no") { userSay("nu " + s.id); decide(s, false, act); }
+    else fillInput("modifică " + s.id + ": ");
+    return;
+  }
+  if (e.target.closest("[data-close]")) { S.selZone = null; renderZonePanel(); dirty(); return; }
+  const f = e.target.closest("[data-fill]");
+  if (f) { fillInput(f.dataset.fill, !!f.dataset.send); return; }
+  const lay = e.target.closest("[data-layer]");
+  if (lay) { const k = lay.dataset.layer; S.layers[k] = !S.layers[k]; renderLayers(); svg.querySelectorAll("[id^=zl-]").forEach(g => g._key = null); dirty(); return; }
+  const tab = e.target.closest("[data-tab]");
+  if (tab) { S.feedTab = tab.dataset.tab; renderFeed(); return; }
+  const d = e.target.closest("[data-deleg]");
+  if (d) { const k = d.dataset.deleg, order = ["lead", "chief", "org"]; S.deleg[k] = order[(order.indexOf(S.deleg[k]) + 1) % 3]; log("org", `Delegare: ${DELEG[k]} → ${RANK_NAME[RANK[S.deleg[k]]]}.`); S.sugs.filter(s => s.status === "pending").forEach(s => s.needs = requiredRank(s.actions)); renderPower(); dirty("chat"); return; }
+  if (e.target.closest("#powerBtn")) { const m = $("#powerMenu"); closeMenus(m); renderPower(); m.classList.toggle("open"); return; }
+  if (e.target.closest("#demoBtn")) { const m = $("#demoMenu"); closeMenus(m); m.classList.toggle("open"); return; }
+  const j = e.target.closest("[data-jump]");
+  if (j) { closeMenus(); if (j.dataset.jump === "reset") boot(true); else jump(+j.dataset.jump); return; }
+  const tm = e.target.closest(".tt");
+  if (tm && actor().rank >= 2) { S.hl = S.hl === tm.dataset.team ? null : tm.dataset.team; dirty(); return; }
+  const a = e.target.closest("[data-ack]");
+  if (a) { const o = S.orders.find(x => x.id === a.dataset.ack); o.acks[S.roleGuard] = S.t; log("guard", `${guardById(S.roleGuard).name} a confirmat ${o.id}.`, { team: guardById(S.roleGuard).team }); dirty(); return; }
+  const r = e.target.closest("[data-rep]");
+  if (r) { report(guardById(S.roleGuard), r.dataset.rep); return; }
+  if (!e.target.closest(".menu")) closeMenus();
+});
+document.addEventListener("change", e => { if (e.target.id === "autoEv") S.autoEvents = e.target.checked; });
+$("#speed").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setSpeed(+b.dataset.s); });
+$("#logExport").onclick = () => {
+  const csv = "ora,nivel,eveniment\n" + S.log.map(l => `${hhmm(l.t)},${l.lvl},"${l.text.replace(/"/g, '""')}"`).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "houston-jurnal-simulare.csv"; a.click();
+};
+function buildRoleSelect() {
+  const per = {};
+  S.guards.forEach(g => { if (!per[g.zone]) per[g.zone] = g; });
+  $("#role").innerHTML = `<option value="org">Organizator</option><option value="chief">Șef pază · ${CHAIN.chief}</option>
+    <optgroup label="Șefi de echipă">${Object.entries(TEAMS).map(([k, T]) => `<option value="lead:${k}">Șef echipa ${k} · ${T.lead}</option>`).join("")}</optgroup>
+    <optgroup label="Paznici (telefon)">${Object.values(per).map(g => `<option value="guard:${g.id}">Paznic · ${g.name} (${ZONES[g.zone].short})</option>`).join("")}</optgroup>`;
+}
+$("#role").addEventListener("change", e => {
+  const v = e.target.value;
+  if (v === "org" || v === "chief") { S.role = v; S.roleTeam = null; S.roleGuard = null; }
+  else if (v.startsWith("lead:")) { S.role = "lead"; S.roleTeam = v.slice(5); S.roleGuard = null; }
+  else { S.role = "guard"; S.roleGuard = v.slice(6); S.roleTeam = null; }
+  S.selZone = null; S.hl = null; renderZonePanel(); chatLen = -1; $("#chat")._h = null; dirty("chat");
+});
+function buildDemoMenu() {
+  $("#demoDrop").innerHTML = `<span class="eyebrow">Sari direct la un moment</span>
+    <button data-jump="1368"><span>22:48</span>Poarta 1 se aglomerează</button>
+    <button data-jump="1399"><span>23:19</span>Arena se umple înainte de headliner</button>
+    <button data-jump="1431"><span>23:51</span>Persoane căzute la Arena</button>
+    <button data-jump="1443"><span>00:03</span>Rotație: paznici obosiți</button>
+    <button data-jump="1484"><span>00:44</span>Pregătirea ieșirii (Arena se termină la 01:00)</button>
+    <hr><label><input type="checkbox" id="autoEv" ${S.autoEvents ? "checked" : ""}> Evenimente automate din scenariu</label>
+    <hr><button data-jump="reset"><span>↺</span>Reset complet (22:40)</button>`;
+}
+function greet() {
+  say(`Bună seara. Urmăresc <b>11 zone</b>, <b>40 de paznici</b> și <b>10 ecrane</b> la NIBIRU.<br>Când apare ceva, îți propun o acțiune. Tu răspunzi scurt: <b>da</b>, <b>nu</b>, sau schimbi ceva: <code data-fill="da dar 3 paznici">da dar 3 paznici</code>.<br>Toate comenzile: <code data-fill="ajutor" data-send="1">ajutor</code>`, { rank: 1 });
+}
+function boot(reset) {
+  init();
+  S.feedTab = "active"; S.hl = null; S.layers.official = false;
+  buildMap(); buildRoleSelect(); buildDemoMenu(); renderLegend(); renderLayers();
+  $("#role").value = "org"; $("#app").classList.remove("guard");
+  chatLen = -1; $("#chat")._h = null; $("#zonePanel").dataset.z = "";
+  setSpeed(20);
+  greet();
+  dirty("chat");
+}
+
+// ---------- start ----------
+$("#logo").innerHTML = LOGO; $("#hlogo").innerHTML = LOGO;
+boot();
+bindChat();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { svg.querySelectorAll("[id^=zl-]").forEach(g => g._key = null); $("#bubL")._key = null; dirty(); });
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

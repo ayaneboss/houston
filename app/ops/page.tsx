@@ -96,6 +96,10 @@ export default function Ops() {
                 </a>
               ))}
               <ScreensOnline />
+              <span aria-hidden>·</span>
+              <a href={roomHref("/security", sync.room)} target="_blank" rel="noreferrer" className="font-semibold text-[#a82e22] hover:underline">
+                {t.securityLink}
+              </a>
             </p>
           </div>
         </div>

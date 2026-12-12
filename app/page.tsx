@@ -129,11 +129,13 @@ const REAL = [
   "Live weather at Costinești, checked every 5 minutes (Open-Meteo)",
   "Sync across every device in a room, with delivery receipts from each screen",
   "Your phone, the LED wall and the stage screens, all in the browser",
+  "The security console's rules: roles, approvals, escalation and the stop-show protocol",
 ];
 const SIMULATED = [
   "The 2027 night itself: the lineup and NOVA are invented",
   "Road traffic, parking and gate scans",
   "The crowd: 150,000 people modelled on this site",
+  "The 40 guards and their reports in the security console",
 ];
 
 export default function Home() {
@@ -189,6 +191,25 @@ export default function Home() {
               )}
             </div>
           ))}
+        </div>
+
+        <div className="glass mx-auto mt-4 flex max-w-6xl flex-col gap-5 rounded-phi-5 p-7 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-alert font-mono text-sm font-semibold text-white">4</span>
+            <div>
+              <h3 className="font-display text-2xl font-semibold tracking-tight">The security side: stop the show in seconds</h3>
+              <p className="mt-2 max-w-3xl leading-relaxed text-ink-2">
+                Guards report &ldquo;people down&rdquo; with one tap. Two reports from one zone raise a stop-show card for the safety officer, who decides.
+                On approval the artist&apos;s monitor says stop the music, and a calm pause message reaches every screen and phone in your room.
+              </p>
+            </div>
+          </div>
+          <a
+            href="/security"
+            className="group inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-paper transition hover:bg-[#241d4d]"
+          >
+            Open the security console <span className="transition group-hover:translate-x-0.5">→</span>
+          </a>
         </div>
 
         <div className="mx-auto mt-4 grid max-w-6xl gap-4 lg:grid-cols-5">
