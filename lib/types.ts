@@ -30,6 +30,12 @@ export type SituationCard = {
   detected_at?: string;
   /** wall-clock ms when Houston raised the card (for the time-to-inform clock) */
   detected_ms?: number;
+  /** cards made on the night: the library template and fill-ins they came from (also gives their Instagram drafts) */
+  source?: { kind: "template" | "statement"; id: string; vars: Record<string, string> };
+  /** who raised a card made on the night: ops by hand, or a rule on live data */
+  origin?: "ops" | "live";
+  /** Romanian dashboard text for cards made on the night */
+  ro?: { title: string; what_happened: string; options?: string[]; security_note?: string };
 };
 
 export type ScenarioEvent = {
@@ -43,6 +49,8 @@ export type ScenarioEvent = {
   card?: Omit<SituationCard, "status">;
   /** this event is the artist team's OK for the given card id */
   confirms?: string;
+  /** Romanian title, for events raised on the night */
+  ro?: string;
 };
 
 export type LineupSlot = { time: string; artist: string; stage: string; headliner?: boolean; ends?: string };
@@ -111,4 +119,6 @@ export type Action =
   | { type: "autopause/set"; on: boolean }
   | { type: "skipquiet/set"; on: boolean }
   | { type: "event/fire"; event: ScenarioEvent; nowMs: number; silent?: boolean }
-  | { type: "card/approve"; id: string; sent_at: string; sent_min: number; nowMs: number };
+  | { type: "card/approve"; id: string; sent_at: string; sent_min: number; nowMs: number }
+  /** a card made on the night (ops from the library, or a live-data rule), with its feed line */
+  | { type: "card/add"; card: Omit<SituationCard, "status">; event?: Omit<ScenarioEvent, "card">; nowMs: number };

@@ -218,7 +218,7 @@ export const TEMPLATES: Template[] = [
     name: "Leave the area",
     level: "critical",
     icon: "exit",
-    vars: { gate: "2" },
+    vars: { gate: "C" },
     copy: {
       en: { kicker: "Safety", head: "Leave this area now", body: "Walk calmly to Gate {gate}. Follow the stewards in yellow.", action: "Gate {gate} →" },
       ro: { kicker: "Siguranță", head: "Părăsiți zona acum", body: "Mergeți calm spre Poarta {gate}. Urmați stewarzii în galben.", action: "Poarta {gate} →" },
@@ -248,7 +248,7 @@ export const TEMPLATES: Template[] = [
     name: "Gate closed",
     level: "advisory",
     icon: "gate",
-    vars: { gate: "3", alt: "5", mins: "7" },
+    vars: { gate: "B", alt: "A", mins: "7" },
     copy: {
       en: { kicker: "Entry", head: "Gate {gate} is closed", body: "Use Gate {alt}, about {mins} min on foot. Tickets work at every gate.", action: "Gate {alt} →" },
       ro: { kicker: "Acces", head: "Poarta {gate} e închisă", body: "Folosește Poarta {alt}, cam {mins} min pe jos. Biletele merg la orice poartă.", action: "Poarta {alt} →" },

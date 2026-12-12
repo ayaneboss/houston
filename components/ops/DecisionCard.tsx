@@ -29,6 +29,8 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
           <h3 className="font-display mt-0.5 text-lg leading-snug font-semibold tracking-tight">{text.title}</h3>
         </div>
         <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+          {c.origin === "live" && <Badge tone="signal" pulse>{t.liveData}</Badge>}
+          {c.origin === "ops" && <Badge>{t.byOps}</Badge>}
           {internal && <Badge tone="signal">{t.opsOnly}</Badge>}
           {done ? (
             <Badge tone="ok">{internal ? t.done : t.sent}</Badge>
@@ -43,7 +45,7 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
 
       {c.status === "pending" && (
         <>
-          <ul className="mt-4 space-y-1.5 text-sm">
+          {c.options.length > 0 && <ul className="mt-4 space-y-1.5 text-sm">
             {c.options.map((o, i) => (
               <li
                 key={o.label}
@@ -60,7 +62,7 @@ export function DecisionCard({ card: c, time, minute, sentAt, told }: { card: Si
                 )}
               </li>
             ))}
-          </ul>
+          </ul>}
 
           {c.security_note && (
             <p className="mt-3 rounded-phi-3 bg-signal/10 px-3 py-2 text-sm text-[#1f4f78]">

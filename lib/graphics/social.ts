@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/types";
+import type { Lang, SituationCard } from "@/lib/types";
 import { statementById } from "./statements";
 import { templateById, type Brand } from "./templates";
 
@@ -28,6 +28,13 @@ export const SOCIAL_DRAFTS: Record<string, CardDrafts> = {
   c5: { drafts: [{ kind: "template", id: "exit", vars: { gate: "D", time: "05:30" } }] },
 };
 
+/** A card's drafts: scripted ones from the map, cards made on the night from their library item. */
+export function cardDrafts(card: Pick<SituationCard, "id" | "source">): CardDrafts | undefined {
+  if (SOCIAL_DRAFTS[card.id]) return SOCIAL_DRAFTS[card.id];
+  if (card.source) return { drafts: [{ kind: card.source.kind, id: card.source.id, vars: card.source.vars }] };
+  return undefined;
+}
+
 export const draftName = (d: Draft) => (d.kind === "statement" ? statementById(d.id)?.name : templateById(d.id)?.name) ?? d.id;
 
 /** URL of one rendered image. Statements put every language on one image; templates take one language. */
@@ -48,8 +55,7 @@ export function draftUrl(d: Draft, brand: Brand, langs: Lang[], size: { w: numbe
 export type DraftFile = { key: string; draft: string; format: "story" | "post"; langs: Lang[]; name: string; title: string; label: string; url: string; thumb: string; w: number; h: number };
 
 /** Every image a card's drafts produce: story + post, and per language for branded templates. */
-export function draftFiles(cardId: string, brand: Brand, langs: Lang[]): DraftFile[] {
-  const set = SOCIAL_DRAFTS[cardId];
+export function draftFiles(cardId: string, brand: Brand, langs: Lang[], set: CardDrafts | undefined = SOCIAL_DRAFTS[cardId]): DraftFile[] {
   if (!set) return [];
   return set.drafts.flatMap((d) => {
     const langSets = d.kind === "statement" ? [langs] : langs.map((l) => [l]);

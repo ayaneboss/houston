@@ -7,8 +7,11 @@
 //   HOUSTON_PUBLISH_KEY  passphrase the ops console must send; without it nothing can be posted
 //   IG_USER_ID           optional, the account's professional id (read from /me otherwise)
 //   PUBLIC_BASE_URL      optional, where Instagram fetches the images (defaults to the production URL)
-// Only scripted cards can be posted, and their text comes from the server, so the key can't be used to post arbitrary text.
-import { SOCIAL_DRAFTS, draftFiles } from "@/lib/graphics/social";
+// Only library items can be posted: a scripted card, or a template/statement with short fill-ins (cards ops or a
+// live rule made on the night). Early warnings never go public.
+import { SOCIAL_DRAFTS, draftFiles, type CardDrafts } from "@/lib/graphics/social";
+import { statementById } from "@/lib/graphics/statements";
+import { templateById } from "@/lib/graphics/templates";
 import type { Lang } from "@/lib/types";
 import { connection } from "next/server";
 
@@ -49,6 +52,17 @@ async function ready(container: string, token: string) {
   throw new Error("Instagram took too long to fetch the image");
 }
 
+/** A card made on the night: its library item, with only that item's own fill-ins, kept short. */
+function libraryDrafts(raw: unknown): CardDrafts | undefined {
+  const src = raw as { kind?: string; id?: string; vars?: Record<string, unknown> } | null;
+  if (!src || (src.kind !== "template" && src.kind !== "statement") || typeof src.id !== "string") return undefined;
+  const item = src.kind === "template" ? templateById(src.id) : statementById(src.id);
+  if (!item) return undefined;
+  const vars: Record<string, string> = {};
+  for (const k of Object.keys(item.vars)) if (typeof src.vars?.[k] === "string") vars[k] = (src.vars[k] as string).slice(0, 60);
+  return { drafts: [{ kind: src.kind, id: src.id, vars }] };
+}
+
 // a double click or two ops screens approving at once must not post twice
 const recent = new Map<string, number>();
 
@@ -73,12 +87,12 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const cardId = String(body?.cardId ?? "");
-  const set = SOCIAL_DRAFTS[cardId];
+  const set = SOCIAL_DRAFTS[cardId] ?? (/^(ops|live)-[\w-]{1,48}$/.test(cardId) ? libraryDrafts(body?.source) : undefined);
   if (!set || set.inCase) return Response.json({ error: "nodrafts" }, { status: 400 }); // early warnings never go public
   const brand = body?.brand === "nibiru" ? "nibiru" : "bp";
   const langs = (LANG_SETS.includes(String(body?.langs)) ? String(body.langs) : "en,ro").split(",") as Lang[];
 
-  const dedupe = `${cardId}|${brand}|${langs}`;
+  const dedupe = `${cardId}|${brand}|${langs}|${JSON.stringify(set.drafts)}`;
   if (Date.now() - (recent.get(dedupe) ?? 0) < 2 * 60_000) return Response.json({ ok: true, already: true });
   recent.set(dedupe, Date.now());
 
@@ -92,7 +106,7 @@ export async function POST(req: Request) {
   let posted = 0;
   try {
     const a = await account(token);
-    for (const f of draftFiles(cardId, brand, langs).filter((x) => x.format === "story")) {
+    for (const f of draftFiles(cardId, brand, langs, set).filter((x) => x.format === "story")) {
       const c = await post(`${a.id}/media`, { image_url: `${base}${f.url}&fmt=jpg`, media_type: "STORIES" }, token);
       await ready(c.id, token);
       await post(`${a.id}/media_publish`, { creation_id: c.id }, token);

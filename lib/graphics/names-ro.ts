@@ -1,0 +1,50 @@
+// Romanian names for the announcement library, for the dashboard in Romanian.
+export const LIB_NAME_RO: Record<string, string> = {
+  rain: "Vine ploaia",
+  lightning: "Fulgere: show oprit",
+  wind: "Vânt puternic",
+  heat: "Caniculă",
+  allclear: "Pericol trecut",
+  onstage: "Acum pe scenă",
+  delay: "Oră nouă de concert",
+  moved: "Set mutat pe altă scenă",
+  techbreak: "Pauză tehnică",
+  frontfull: "Fața scenei e plină",
+  medics: "Faceți loc medicilor",
+  evacuate: "Părăsiți zona",
+  network: "Rețea mobilă aglomerată",
+  gate: "Poartă închisă",
+  traffic: "Trafic blocat pe DN39",
+  exit: "Ieșire pe porți",
+  "artist-delay": "Artistul e pe drum (întârziere)",
+  "new-times": "Ore noi de concert",
+  "artist-cancel": "Artist anulat",
+  countdown: "Numărătoare inversă",
+  "show-paused": "Show oprit (vreme)",
+};
+
+export const GROUP_RO: Record<string, string> = {
+  Weather: "Vreme",
+  Show: "Show",
+  "Crowd & safety": "Mulțime și siguranță",
+  "Getting here & home": "Drumul spre festival și acasă",
+  "Artist news": "Știri despre artiști",
+};
+
+export const VAR_LABEL_RO: Record<string, string> = {
+  mins: "Minute",
+  place: "Locul",
+  temp: "Temperatura °C",
+  artist: "Artist",
+  next: "Următorul artist",
+  time: "Ora",
+  stage: "Scena",
+  gate: "Poarta",
+  alt: "În loc",
+  zone: "Zona",
+  from: "Zboară din",
+  other: "Celălalt artist",
+  other_time: "Ora celuilalt artist",
+  headline: "Titlu",
+  festival: "Festival",
+};

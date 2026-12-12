@@ -14,6 +14,7 @@ import { DecisionCard } from "@/components/ops/DecisionCard";
 import { Arrivals } from "@/components/ops/Arrivals";
 import { Feed, KeyNumbers, SentLog, Timetable, Weather } from "@/components/ops/Panels";
 import { Panel } from "@/components/ops/bits";
+import { NewAnnouncementButton } from "@/components/ops/NewAnnouncement";
 import { SimDock } from "@/components/ops/SimDock";
 import { StageScreens } from "@/components/venue/StageScreens";
 
@@ -91,7 +92,12 @@ export default function Ops() {
         <div className="flex flex-col gap-4 xl:col-span-5">
           <Panel
             title={t.needsDecision}
-            right={pending > 0 ? <Badge tone="flare">{t.open(pending)}</Badge> : <span className="font-mono text-xs text-ink-3">{t.today(cards.length)}</span>}
+            right={
+              <span className="flex items-center gap-2">
+                {pending > 0 ? <Badge tone="flare">{t.open(pending)}</Badge> : <span className="font-mono text-xs text-ink-3">{t.today(cards.length)}</span>}
+                <NewAnnouncementButton time={time} />
+              </span>
+            }
           >
             {cards.length === 0 && (
               <p className="text-sm text-ink-3">{t.noCards}</p>

@@ -4,8 +4,9 @@ import type { UiLang } from "../i18n";
 import type { ScenarioEvent, SituationCard } from "../types";
 
 type CardText = { title: string; what_happened: string; options: string[]; security_note?: string };
+type CardRo = { title: string; what_happened: string; options?: string[]; security_note?: string };
 
-const CARDS: Record<string, CardText> = {
+const CARDS: Record<string, CardRo> = {
   c1: {
     title: "Sosiri: DN39 e blocat dinspre nord",
     what_happened: "Timpul de drum pe DN39 dinspre Eforie e dublu față de normal. 41.200 de posesori de bilete vin din Eforie sau Constanța.",
@@ -64,15 +65,15 @@ const EVENTS: Record<string, string> = {
 const PLACES: Record<string, string> = { Bucharest: "București", Vienna: "Viena", "Milan Linate": "Milano Linate", "OTP airport": "aeroportul OTP" };
 
 /** A card's title, explanation, options and security note in the dashboard's language. */
-export function cardText(c: Pick<SituationCard, "id" | "title" | "what_happened" | "options" | "security_note">, lang: UiLang): CardText {
-  const ro = lang === "ro" ? CARDS[c.id] : undefined;
+export function cardText(c: Pick<SituationCard, "id" | "title" | "what_happened" | "options" | "security_note" | "ro">, lang: UiLang): CardText {
+  const ro = lang === "ro" ? (c.ro ?? CARDS[c.id]) : undefined;
   return {
     title: ro?.title ?? c.title,
     what_happened: ro?.what_happened ?? c.what_happened,
-    options: c.options.map((o, i) => ro?.options[i] ?? o.label),
+    options: c.options.map((o, i) => ro?.options?.[i] ?? o.label),
     security_note: ro?.security_note ?? c.security_note,
   };
 }
 
-export const eventTitle = (e: Pick<ScenarioEvent, "id" | "title">, lang: UiLang) => (lang === "ro" ? (EVENTS[e.id] ?? e.title) : e.title);
+export const eventTitle = (e: Pick<ScenarioEvent, "id" | "title" | "ro">, lang: UiLang) => (lang === "ro" ? (e.ro ?? EVENTS[e.id] ?? e.title) : e.title);
 export const placeName = (p: string, lang: UiLang) => (lang === "ro" ? (PLACES[p] ?? p) : p);

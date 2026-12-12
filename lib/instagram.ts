@@ -1,10 +1,10 @@
 // Client side of Instagram publishing: the per-device settings (auto-post on approve, publish key),
 // the connected account, and each card's posting status. The token lives only on the server.
 import { useSyncExternalStore } from "react";
-import { SOCIAL_DRAFTS } from "./graphics/social";
+import { cardDrafts } from "./graphics/social";
 import type { Brand } from "./graphics/templates";
 import { onLocalApprove } from "./store";
-import type { Lang } from "./types";
+import type { Lang, SituationCard } from "./types";
 
 const AUTO = "houston.ig.auto";
 const PASS = "houston.ig.key";
@@ -61,9 +61,10 @@ export function setPublishKey(key: string) {
 }
 
 // what each card's drafts panel is showing (brand, languages), so approve posts exactly that
-const choices = new Map<string, { brand: Brand; langs: Lang[] }>();
-export function setChoice(cardId: string, brand: Brand, langs: Lang[]) {
-  choices.set(cardId, { brand, langs });
+type Choice = { brand: Brand; langs: Lang[]; source?: SituationCard["source"]; postable: boolean };
+const choices = new Map<string, Choice>();
+export function setChoice(card: Pick<SituationCard, "id" | "source">, brand: Brand, langs: Lang[]) {
+  choices.set(card.id, { brand, langs, source: card.source, postable: canPost(card) });
 }
 
 const setStatus = (cardId: string, s: IgStatus) => {
@@ -74,13 +75,13 @@ const setStatus = (cardId: string, s: IgStatus) => {
 export async function postStories(cardId: string) {
   const key = localStorage.getItem(PASS);
   if (!key) return setStatus(cardId, { state: "error", code: "nokey" });
-  const c = choices.get(cardId) ?? { brand: "bp", langs: ["en", "ro"] };
+  const c: Choice = choices.get(cardId) ?? { brand: "bp", langs: ["en", "ro"], postable: true };
   setStatus(cardId, { state: "posting" });
   try {
     const r = await fetch("/api/instagram", {
       method: "POST",
       headers: { "content-type": "application/json", "x-houston-key": key },
-      body: JSON.stringify({ cardId, brand: c.brand, langs: c.langs.join(",") }),
+      body: JSON.stringify({ cardId, brand: c.brand, langs: c.langs.join(","), source: c.source }),
     });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) setPublishKey("");
@@ -92,9 +93,13 @@ export async function postStories(cardId: string) {
   }
 }
 
-export const canPost = (cardId: string) => !!SOCIAL_DRAFTS[cardId] && !SOCIAL_DRAFTS[cardId].inCase;
+/** Early warnings ("in case") are drafted but never posted. */
+export function canPost(card: Pick<SituationCard, "id" | "source">) {
+  const set = cardDrafts(card);
+  return !!set && !set.inCase;
+}
 
 // approve on this device → post its stories, if this device has auto-post on
 onLocalApprove((cardId) => {
-  if (typeof window !== "undefined" && readPrefs().auto && canPost(cardId)) void postStories(cardId);
+  if (typeof window !== "undefined" && readPrefs().auto && choices.get(cardId)?.postable) void postStories(cardId);
 });

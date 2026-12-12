@@ -2,7 +2,8 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useState } from "react";
-import { SOCIAL_DRAFTS, draftFiles } from "@/lib/graphics/social";
+import { cardDrafts, draftFiles } from "@/lib/graphics/social";
+import { LIB_NAME_RO } from "@/lib/graphics/names-ro";
 import type { Brand } from "@/lib/graphics/templates";
 import type { Lang, SituationCard } from "@/lib/types";
 import { cardText } from "@/lib/scenarios/ro";
@@ -36,17 +37,6 @@ const TXT = {
   },
 } as const;
 
-// Romanian names of the drafts the cards use (the English ones come from the libraries)
-const NAME_RO: Record<string, string> = {
-  "artist-delay": "Artistul e pe drum (întârziere)",
-  "new-times": "Ore noi de concert",
-  traffic: "Trafic blocat pe DN39",
-  rain: "Vine ploaia",
-  allclear: "Ploaia a trecut",
-  onstage: "Acum pe scenă",
-  exit: "Ieșirea pe zone",
-};
-
 const LANG_SETS: { id: string; langs: Lang[] }[] = [
   { id: "EN+RO", langs: ["en", "ro"] },
   { id: "RO", langs: ["ro"] },
@@ -54,12 +44,14 @@ const LANG_SETS: { id: string; langs: Lang[] }[] = [
 ];
 
 export function SocialDrafts({ card, ui = "ro" }: { card: SituationCard; ui?: "ro" | "en" }) {
-  const set = SOCIAL_DRAFTS[card.id];
+  const set = cardDrafts(card);
+  const srcKey = JSON.stringify(card.source ?? null);
   const [brand, setBrand] = useState<Brand>("bp");
   const [langSet, setLangSet] = useState(0);
   const [files, setFiles] = useState<Record<string, File>>({});
   const t = TXT[ui];
-  const list = useMemo(() => draftFiles(card.id, brand, LANG_SETS[langSet].langs), [card.id, brand, langSet]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- srcKey stands for the card's library item
+  const list = useMemo(() => draftFiles(card.id, brand, LANG_SETS[langSet].langs, set), [card.id, srcKey, brand, langSet]);
 
   // render and keep every image in memory right away: share needs the files ready at tap time
   useEffect(() => {
@@ -131,7 +123,7 @@ export function SocialDrafts({ card, ui = "ro" }: { card: SituationCard; ui?: "r
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {list.map((f) => (
-          <a key={f.key} href={f.url} target="_blank" rel="noreferrer" title={`${(ui === "ro" && NAME_RO[f.draft]) || f.title} · ${t.open}`} className="shrink-0">
+          <a key={f.key} href={f.url} target="_blank" rel="noreferrer" title={`${(ui === "ro" && LIB_NAME_RO[f.draft]) || f.title} · ${t.open}`} className="shrink-0">
             <img
               src={f.thumb}
               alt={label(f)}

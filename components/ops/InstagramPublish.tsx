@@ -58,9 +58,9 @@ export function InstagramPublish({ card, brand, langs, ui }: { card: SituationCa
   const [key, setKey] = useState("");
   const t = TXT[ui];
 
-  useEffect(() => setChoice(card.id, brand, langs), [card.id, brand, langs]);
+  useEffect(() => setChoice(card, brand, langs), [card, brand, langs]);
 
-  if (!canPost(card.id)) return null; // early warnings are never posted
+  if (!canPost(card)) return null; // early warnings are never posted
   const on = acct.state === "on";
   const approved = card.status === "approved";
 

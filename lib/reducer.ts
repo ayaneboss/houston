@@ -72,6 +72,18 @@ export function reduce(state: HoustonState, action: Action): HoustonState {
         return { ...state, events: [...state.events, fired], cards, clock, holdUntilMs };
       }
 
+      case "card/add": {
+        const { card, event, nowMs } = action;
+        if (state.cards.some((c) => c.id === card.id)) return state;
+        const events = event && !state.events.some((e) => e.id === event.id) ? [...state.events, event] : state.events;
+        return {
+          ...state,
+          events,
+          cards: [...state.cards, { ...card, status: "pending", artist_ok: false, detected_ms: nowMs }],
+          holdUntilMs: Math.max(state.holdUntilMs, nowMs + HOLD_AFTER_SIGNAL_MS),
+        };
+      }
+
       case "card/approve": {
         const card = state.cards.find((c) => c.id === action.id);
         if (!card || card.status === "approved") return state;
