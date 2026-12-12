@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { Lang } from "@/lib/types";
 import { fill, type Brand, type IconName, type Level, type Template } from "./templates";
+import type { Statement } from "./statements";
 
 export type Logos = { bp: string; nibiru: string };
 export type Spec = { t: Template; brand: Brand; lang: Lang; w: number; h: number; vars: Record<string, string>; round?: boolean };
@@ -371,5 +372,123 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos
       </div>
       <div style={{ display: "flex", alignSelf: centered ? "center" : "flex-start" }}>{pill(s * (round ? 0.036 : 0.042))}</div>
     </div>,
+  );
+}
+
+// ── official statements: the festival's plain style (black, centred white type) ──
+
+export type StatementSpec = { st: Statement; brand: Brand; langs: Lang[]; w: number; h: number; vars: Record<string, string> };
+
+/** Small flags drawn inline: one above each language block when a statement is bilingual. */
+function Flag({ lang, height }: { lang: Lang; height: number }) {
+  const bars = (dir: "v" | "h", colors: string[], vw: number, vh: number) => (
+    <svg width={(height * vw) / vh} height={height} viewBox={`0 0 ${vw} ${vh}`}>
+      {colors.map((c, i) =>
+        dir === "v" ? (
+          <rect key={c} x={(i * vw) / colors.length} y={0} width={vw / colors.length + 0.02} height={vh} fill={c} />
+        ) : (
+          <rect key={c} x={0} y={(i * vh) / colors.length} width={vw} height={vh / colors.length + 0.02} fill={c} />
+        ),
+      )}
+    </svg>
+  );
+  if (lang === "en")
+    return (
+      <svg width={height * 2} height={height} viewBox="0 0 60 30">
+        <rect x="0" y="0" width="60" height="30" fill="#012169" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#FFFFFF" strokeWidth="6" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="2" />
+        <path d="M30,0 V30 M0,15 H60" stroke="#FFFFFF" strokeWidth="10" />
+        <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" strokeWidth="6" />
+      </svg>
+    );
+  if (lang === "ro") return bars("v", ["#002B7F", "#FCD116", "#CE1126"], 3, 2);
+  if (lang === "bg") return bars("h", ["#FFFFFF", "#00966E", "#D62612"], 5, 3);
+  if (lang === "hu") return bars("h", ["#CE2939", "#FFFFFF", "#477050"], 2, 1);
+  return bars("h", ["#000000", "#DD0000", "#FFCE00"], 5, 3);
+}
+
+export function renderStatement({ st, brand, langs, w, h, vars }: StatementSpec, logos: Logos) {
+  const caps = st.style === "caps";
+  const multi = langs.length > 1;
+  const u = Math.min(w, h * 0.75);
+  const maxW = w * (caps ? 0.68 : 0.74);
+  const lh = caps ? 1.22 : 1.45;
+  const cw = caps ? 0.66 : 0.5;
+  const blocks = langs.map((l) => st.copy[l].map((p) => fill(p, vars)).map((p) => (caps ? p.toUpperCase() : p)));
+  const flagH = u * 0.05;
+
+  // content box: leave room for the logo at the bottom when there is one
+  const boxH = h * (multi ? 0.86 : 0.66);
+  const heightAt = (size: number) =>
+    blocks.reduce((sum, paras) => {
+      const cyr = paras.some((p) => CYRILLIC.test(p)) ? 1.06 : 1;
+      const text = paras.reduce((t, p, i) => {
+        if (!p) return t + size * lh; // blank line
+        const gap = !caps && i > 0 ? size * lh * 0.9 : 0;
+        return t + gap + linesAt(p, size, maxW, cw * cyr) * size * lh;
+      }, 0);
+      return sum + text + (multi ? flagH + size * 1.1 : 0);
+    }, 0) +
+    (blocks.length - 1) * u * 0.07;
+  let size = u * (caps ? 0.05 : 0.034);
+  while (size > 10 && heightAt(size) > boxH) size *= 0.95;
+  size = Math.floor(size);
+
+  const logoW = u * (brand === "bp" ? 0.15 : 0.3);
+  const logoH = brand === "bp" ? logoW * (289 / 384) : logoW * (24 / 126);
+
+  return (
+    <div style={{ display: "flex", position: "relative", width: w, height: h, background: "#000000", color: "#FFFFFF", fontFamily: "Arimo" }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          width: w,
+          height: multi ? h : h * 0.82,
+          paddingTop: multi ? 0 : h * 0.1,
+          gap: u * 0.07,
+        }}
+      >
+        {blocks.map((paras, bi) => (
+          <div key={langs[bi]} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            {multi ? (
+              <div style={{ display: "flex", marginBottom: size * 1.1 }}>
+                <Flag lang={langs[bi]} height={flagH} />
+              </div>
+            ) : null}
+            {paras.map((p, i) =>
+              p ? (
+                <div
+                  key={i}
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    textAlign: "center",
+                    textWrap: "balance",
+                    width: maxW,
+                    fontSize: size,
+                    lineHeight: lh,
+                    fontWeight: caps ? 700 : 400,
+                    marginTop: !caps && i > 0 ? size * lh * 0.9 : 0,
+                  }}
+                >
+                  {p}
+                </div>
+              ) : (
+                <div key={i} style={{ display: "flex", height: size * lh }} />
+              ),
+            )}
+          </div>
+        ))}
+      </div>
+      {multi ? null : (
+        <div style={{ display: "flex", position: "absolute", left: (w - logoW) / 2, top: h * 0.885 - logoH / 2 }}>
+          <img src={brand === "bp" ? logos.bp : logos.nibiru} width={Math.round(logoW)} height={Math.round(logoH)} alt="" />
+        </div>
+      )}
+    </div>
   );
 }

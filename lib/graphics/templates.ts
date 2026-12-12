@@ -314,9 +314,10 @@ export const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\
 export const FORMATS = [
   { id: "wall", label: "LED wall 16:9", w: 1920, h: 1080 },
   { id: "wall4k", label: "LED wall 4K", w: 3840, h: 2160 },
-  { id: "totem", label: "Tower / phone story", w: 1080, h: 1920 },
+  { id: "totem", label: "Tower · Instagram story", w: 1080, h: 1920 },
   { id: "ring", label: "Round screen", w: 1080, h: 1080, round: true },
-  { id: "post", label: "App / social post", w: 1080, h: 1350 },
+  { id: "post", label: "Instagram post 4:5", w: 1080, h: 1350 },
+  { id: "post34", label: "Instagram post 3:4", w: 1080, h: 1440 },
   { id: "ribbon", label: "Ribbon 3840×540", w: 3840, h: 540 },
   { id: "ticker", label: "Ticker 1920×200", w: 1920, h: 200 },
 ] as const;
