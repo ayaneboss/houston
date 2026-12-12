@@ -1,0 +1,232 @@
+"use client";
+
+import {
+  FESTIVAL,
+  FORECAST,
+  crowdOnSite,
+  dn39Minutes,
+  parking,
+  rainAtSite,
+  stages,
+  stormCell,
+  weatherNow,
+} from "@/lib/festival";
+import { nowNext } from "@/lib/live";
+import { formatTime } from "@/lib/reducer";
+import { toMinutes } from "@/lib/scenarios";
+import type { EventType, HoustonState, Scenario } from "@/lib/types";
+import { SiteRadar } from "./Maps";
+import { Panel, SkyIcon, SourceTag } from "./bits";
+
+// ── Key numbers ─────────────────────────────────────────────────────────────
+
+function Tile({ label, children, foot, tone }: { label: string; children: React.ReactNode; foot?: React.ReactNode; tone?: "warn" | "bad" }) {
+  return (
+    <div
+      className={`glass-inset flex min-w-0 flex-col rounded-phi-4 px-4 py-3 ${
+        tone === "bad" ? "ring-1 ring-alert/40" : tone === "warn" ? "ring-1 ring-flare/50" : ""
+      }`}
+    >
+      <span className="font-mono text-[10.5px] font-medium tracking-[0.2em] text-ink-3 uppercase">{label}</span>
+      <div className="mt-1 flex items-baseline gap-2">{children}</div>
+      {foot && <div className="mt-1 truncate text-xs text-ink-2">{foot}</div>}
+    </div>
+  );
+}
+
+export function KeyNumbers({ s, minutes, scenario }: { s: HoustonState; minutes: number; scenario: Scenario }) {
+  const crowd = crowdOnSite(s, minutes);
+  const dn39 = dn39Minutes(s, minutes);
+  const lots = parking(s, minutes, scenario.exit_waves);
+  const cars = lots.reduce((n, p) => n + (p.cap * p.pct) / 100, 0);
+  const cap = lots.reduce((n, p) => n + p.cap, 0);
+  const w = weatherNow(minutes);
+  const { now, next } = nowNext(s, minutes);
+  const cell = stormCell(minutes);
+  return (
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <Tile label="On site" foot={`of ${FESTIVAL.tickets.toLocaleString("en")} tickets today`}>
+        <span className="font-display text-3xl font-semibold tabular-nums">{Math.round(crowd * 1000).toLocaleString("en")}</span>
+      </Tile>
+      <Tile label="DN39 Eforie → site" tone={dn39 >= 65 ? "bad" : dn39 >= 48 ? "warn" : undefined} foot="normal: 35 min">
+        <span className="font-display text-3xl font-semibold tabular-nums">{dn39}</span>
+        <span className="text-sm text-ink-2">min</span>
+      </Tile>
+      <Tile label="Parking" foot={lots.map((p) => `${p.zone} ${p.pct}%`).join(" · ")}>
+        <span className="font-display text-3xl font-semibold tabular-nums">{Math.round((cars / cap) * 100)}%</span>
+        <span className="text-sm text-ink-2">{Math.round(cars).toLocaleString("en")} cars</span>
+      </Tile>
+      <Tile
+        label="Weather at site"
+        tone={w.rainRate > 0 ? "bad" : cell?.approaching ? "warn" : undefined}
+        foot={
+          w.rainRate > 0
+            ? `Raining ${w.rainRate} mm/h`
+            : cell?.approaching
+              ? `Storm cell ${Math.round(cell.distance)} km away`
+              : `Wind ${w.wind} km/h · rain ${w.rain}%`
+        }
+      >
+        <SkyIcon sky={w.sky} className="h-8 w-8 self-center" />
+        <span className="font-display text-3xl font-semibold tabular-nums">{w.temp}°</span>
+      </Tile>
+      <Tile label="Main Stage" foot={next ? `Next: ${next.artist} ${next.time}` : "Last set"}>
+        <span className="truncate font-display text-2xl font-semibold tracking-tight">{now ? now.artist : next ? "Not started" : "Closed"}</span>
+      </Tile>
+    </section>
+  );
+}
+
+// ── Weather ─────────────────────────────────────────────────────────────────
+
+export function Weather({ minutes }: { minutes: number }) {
+  const cell = stormCell(minutes);
+  const rain = rainAtSite(minutes);
+  let line: React.ReactNode;
+  let tone = "text-ink-2";
+  if (rain > 0) {
+    line = `Rain over the site now · ${rain} mm/h`;
+    tone = "text-[#a82e22]";
+  } else if (cell?.approaching) {
+    line = `Storm cell ${Math.round(cell.distance)} km west-south-west, moving east at 40 km/h · rain at site in ~${Math.round(cell.etaMin)} min`;
+    tone = cell.etaMin <= 25 ? "text-[#a82e22]" : "text-[#8a5512]";
+  } else if (cell) {
+    line = "Storm cell has passed the site, moving out over the sea";
+    tone = "text-[#1f6e4a]";
+  } else {
+    line = "No rain on radar within 40 km";
+  }
+  return (
+    <Panel title="Weather" right={<span className="font-mono text-xs text-ink-3">Costinești · radar 40 km</span>}>
+      <SiteRadar minutes={minutes} />
+      <p className={`mt-3 text-sm font-medium ${tone}`}>{line}</p>
+
+      <div className="mt-4 grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+        {FORECAST.map((h, i) => {
+          const start = toMinutes(h.t);
+          const end = i + 1 < FORECAST.length ? toMinutes(FORECAST[i + 1].t) : start + 60;
+          const current = minutes >= start && minutes < end;
+          return (
+            <div
+              key={h.t}
+              className={`flex flex-col items-center rounded-phi-3 px-1 py-2 text-center ${current ? "bg-ink text-paper" : "bg-white/35"}`}
+            >
+              <span className={`font-mono text-[10.5px] ${current ? "text-paper/70" : "text-ink-3"}`}>{h.t}</span>
+              <SkyIcon sky={h.sky} className="my-1 h-6 w-6" />
+              <span className="text-sm font-semibold tabular-nums">{h.temp}°</span>
+              <span className={`font-mono text-[10.5px] ${h.rain >= 50 ? "font-semibold text-[#3f88c5]" : current ? "text-paper/60" : "text-ink-3"}`}>
+                {h.rain}%
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs text-ink-3">Forecast issued 13:00 · fictional day; storm timing modelled on real summer storms on this coast.</p>
+    </Panel>
+  );
+}
+
+// ── Timetable ───────────────────────────────────────────────────────────────
+
+export function Timetable({ s, minutes, scenario }: { s: HoustonState; minutes: number; scenario: Scenario }) {
+  const from = toMinutes("16:00");
+  const to = toMinutes("06:00");
+  const pct = (m: number) => `${((Math.min(to, Math.max(from, m)) - from) / (to - from)) * 100}%`;
+  const hours = Array.from({ length: 8 }, (_, i) => from + i * 120);
+  return (
+    <Panel title="Timetable" right={<span className="font-mono text-xs text-ink-3">3 stages</span>}>
+      <div className="relative">
+        <div className="ml-28 flex justify-between font-mono text-[10.5px] text-ink-3">
+          {hours.map((m) => (
+            <span key={m}>{formatTime(m)}</span>
+          ))}
+        </div>
+        <div className="mt-2 space-y-2">
+          {stages(s, scenario.lineup).map((st) => (
+            <div key={st.name} className="flex items-center gap-3">
+              <span className="w-25 shrink-0 text-sm font-semibold text-ink-2">{st.name}</span>
+              <div className="relative h-11 flex-1 rounded-phi-3 bg-ink/[.04]">
+                {st.slots.map((sl) => {
+                  const live = minutes >= sl.start && minutes < sl.end;
+                  const done = minutes >= sl.end;
+                  return (
+                    <div
+                      key={sl.artist}
+                      title={`${sl.artist} · ${sl.time}`}
+                      className={`absolute inset-y-0.5 flex flex-col justify-center overflow-hidden rounded-phi-2 px-2 leading-tight ${
+                        live
+                          ? "bg-ink text-paper"
+                          : sl.moved
+                            ? "bg-flare/25 text-ink ring-1 ring-flare/60"
+                            : done
+                              ? "bg-white/30 text-ink-3"
+                              : "bg-white/70 text-ink"
+                      }`}
+                      style={{ left: pct(sl.start), width: `calc(${pct(sl.end)} - ${pct(sl.start)} - 3px)` }}
+                    >
+                      <span className="truncate text-[12px] font-semibold">{sl.artist}</span>
+                      <span className={`truncate font-mono text-[10px] ${live ? "text-paper/70" : "text-ink-3"}`}>
+                        {sl.time}
+                        {sl.moved ? " · moved" : ""}
+                      </span>
+                    </div>
+                  );
+                })}
+                {minutes >= from && minutes <= to && (
+                  <div className="pointer-events-none absolute -inset-y-1 w-0.5 rounded-full bg-flare" style={{ left: pct(minutes) }} />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+// ── Feed and sent log ──────────────────────────────────────────────────────
+
+const TYPE_DOT: Record<EventType, string> = {
+  flight: "bg-signal",
+  weather: "bg-[#2a9bb0]",
+  traffic: "bg-flare",
+  crowd: "bg-[#8a5cc2]",
+  schedule: "bg-ok",
+};
+
+export function Feed({ s }: { s: HoustonState }) {
+  return (
+    <Panel title="Watch feed" right={<span className="font-mono text-xs text-ink-3">flights · weather · traffic · crowd</span>}>
+      {s.events.length === 0 && <p className="text-sm text-ink-3">All quiet. Houston is watching flights, weather, traffic and the crowd.</p>}
+      <ul className="max-h-80 divide-y divide-ink/[.07] overflow-y-auto">
+        {[...s.events].reverse().map((e) => (
+          <li key={e.id} className="rise flex gap-3 py-2.5 text-sm leading-snug first:pt-0">
+            <span className="w-11 shrink-0 font-mono text-xs text-ink-3">{e.t}</span>
+            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TYPE_DOT[e.type]}`} />
+            <span className="text-ink">{e.title}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+export function SentLog({ s }: { s: HoustonState }) {
+  return (
+    <Panel title="Sent to the public" right={<SourceTag>wall · phones · stories · bot</SourceTag>}>
+      {s.broadcasts.length === 0 && <p className="text-sm text-ink-3">Nothing sent yet today.</p>}
+      <ul className="max-h-80 space-y-2 overflow-y-auto">
+        {[...s.broadcasts].reverse().map((b) => (
+          <li key={b.card_id} className="rise rounded-phi-3 bg-white/40 px-3 py-2.5 text-sm">
+            <div className="mb-0.5 flex items-center gap-2 font-mono text-xs text-ink-3">
+              <span>{b.sent_at}</span>
+              <span>→ {b.channels.join(" · ")}</span>
+              <span className="ml-auto">5 languages</span>
+            </div>
+            <p className="text-ink">{b.message.en}</p>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}

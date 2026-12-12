@@ -125,7 +125,7 @@
       "id": "e4",
       "t": "22:40",
       "type": "weather",
-      "title": "Rain radar: storm cell 20 min away, moving south-east",
+      "title": "Rain radar: storm cell 20 min away, moving in from the west-south-west",
       "data": { "eta_min": 20, "intensity": "heavy" },
       "card": {
         "id": "c3",
