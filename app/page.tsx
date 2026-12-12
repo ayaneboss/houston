@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Eyebrow, Logo } from "@/components/ui";
 import { ScrollVideo } from "@/components/hero/ScrollVideo";
 
-/* Public landing page: explains Houston. The live screens are not linked from here;
-   the demo goes in the #demo slot below. */
+/* Public landing page: explains Houston, with the story video as the hero and a link
+   to the live ops dashboard. */
 
 const NAV = [
   { href: "#how", label: "How it works" },
@@ -107,10 +107,10 @@ export default function Home() {
             ))}
           </div>
           <a
-            href="#demo"
-            className="rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-paper transition hover:bg-[#241d4d]"
+            href="/ops"
+            className="group inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-paper transition hover:bg-[#241d4d]"
           >
-            Watch the demo
+            See the dashboard <span className="transition group-hover:translate-x-0.5">→</span>
           </a>
         </nav>
       </header>
@@ -251,10 +251,10 @@ export default function Home() {
           </h2>
           <div className="mt-9 flex justify-center">
             <a
-              href="#demo"
-              className="rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-paper transition hover:bg-[#241d4d]"
+              href="/ops"
+              className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-paper transition hover:bg-[#241d4d]"
             >
-              Watch the demo
+              See the live dashboard <span className="transition group-hover:translate-x-0.5">→</span>
             </a>
           </div>
         </div>
