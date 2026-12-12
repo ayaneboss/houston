@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useHouston } from "@/lib/store";
 import { formatTime, scenarioMinutes } from "@/lib/reducer";
 import { planFor, type PlanStage } from "@/lib/live";
@@ -8,6 +8,7 @@ import { getScenario } from "@/lib/scenarios";
 import { useNow } from "@/lib/useNow";
 import { LANGS, type Lang } from "@/lib/types";
 import { Logo } from "@/components/ui";
+import { allArtists, answer, ASK_UI, CHIPS, understand, type Asked } from "@/lib/ask";
 
 type Labels = {
   title: string;
@@ -99,6 +100,10 @@ export default function Phone() {
   const plan = planFor(s, minutes);
   const origin = getScenario(s.scenario).visitor.origin;
   const pushes = s.broadcasts.filter((b) => b.channels.includes("push"));
+  const [draft, setDraft] = useState("");
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const artists = useMemo(() => allArtists(s), [s]);
+  const ui = ASK_UI[lang];
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
@@ -137,6 +142,21 @@ export default function Phone() {
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
+            {asked && (
+              <div className="rise rounded-phi-4 bg-ink p-4 text-paper">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[13px] text-paper/60">
+                    {ui.you}: {asked.q}
+                  </p>
+                  <button onClick={() => setAsked(null)} aria-label="Close" className="-mt-1 text-paper/50 hover:text-paper">
+                    ✕
+                  </button>
+                </div>
+                {/* recomputed every render: the answer follows the live plan and the language picker */}
+                <p className="mt-2 text-[15px] leading-snug whitespace-pre-line">{answer(asked, s, minutes, lang)}</p>
+                <p className="mt-2 font-mono text-[10px] tracking-wide text-paper/40 uppercase">{ui.note}</p>
+              </div>
+            )}
             {plan && <PlanCard plan={plan} t={L[lang]} origin={origin} />}
             {pushes.length === 0 && <p className="mt-10 text-center text-sm text-ink-3">{L[lang].empty}</p>}
             {[...pushes].reverse().map((b) => (
@@ -153,8 +173,39 @@ export default function Phone() {
             ))}
           </div>
 
-          <div className="px-4 pb-6">
-            <div className="glass-inset rounded-full px-4 py-3 text-center text-sm text-ink-3">Ask Houston · coming next</div>
+          <div className="space-y-2 px-4 pb-6">
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+              {CHIPS[lang].map((c) => (
+                <button
+                  key={c.intent}
+                  onClick={() => setAsked({ q: c.label, intent: c.intent })}
+                  className="glass-inset shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-ink"
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draft.trim()) return;
+                setAsked(understand(draft.trim(), artists));
+                setDraft("");
+              }}
+              className="glass-inset flex items-center gap-2 rounded-full py-1.5 pr-1.5 pl-4"
+            >
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={ui.placeholder}
+                maxLength={120}
+                aria-label={ui.placeholder}
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
+              />
+              <button type="submit" className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-paper">
+                {ui.ask}
+              </button>
+            </form>
           </div>
         </div>
       </div>
