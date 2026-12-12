@@ -16,6 +16,7 @@ import { Feed, KeyNumbers, SentLog, Timetable, Weather } from "@/components/ops/
 import { Panel } from "@/components/ops/bits";
 import { NewAnnouncementButton } from "@/components/ops/NewAnnouncement";
 import { LiveWatch } from "@/components/ops/LiveWatch";
+import { CrowdHeat } from "@/components/ops/CrowdHeat";
 import { SimDock } from "@/components/ops/SimDock";
 import { StageScreens } from "@/components/venue/StageScreens";
 
@@ -123,6 +124,7 @@ export default function Ops() {
 
         <div className="flex flex-col gap-4 xl:col-span-7">
           <StageScreens s={s} minutes={minutes} time={time} />
+          <CrowdHeat s={s} minutes={minutes} />
           <Arrivals minutes={minutes} />
           <Timetable s={s} minutes={minutes} scenario={scenario} />
           <SentLog s={s} />

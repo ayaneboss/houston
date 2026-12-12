@@ -322,6 +322,26 @@ export function setScene(w: World, scene: Scene) {
   if (scene === "exit") startExit(w);
 }
 
+/**
+ * How many people are on site (the ops dashboard follows the day: 22,000 at 14:00, 150,000 by
+ * 22:00). Agents past the count wait outside; anyone coming back appears in an evening spot.
+ */
+export function setPresence(w: World, people: number) {
+  const n = Math.max(0, Math.min(AGENT_COUNT, Math.round(people / PEOPLE_PER_AGENT)));
+  for (const a of w.agents) {
+    if (a.id >= n) {
+      if (a.state !== "gone") a.state = "gone";
+    } else if (a.state === "gone") {
+      const z = pickWeighted(WEIGHTS.evening, w.rng());
+      [a.x, a.y] = pointIn(z, w.rng);
+      a.zone = z;
+      a.state = "stay";
+      a.stayUntil = w.t + w.rng() * 1200;
+    }
+  }
+  computeGrids(w);
+}
+
 export function setHouston(w: World, on: boolean) {
   w.houston = on;
   setScene(w, w.scene);
