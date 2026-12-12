@@ -45,7 +45,7 @@ export function draftUrl(d: Draft, brand: Brand, langs: Lang[], size: { w: numbe
   return `/api/graphic?${q}`;
 }
 
-export type DraftFile = { key: string; name: string; title: string; label: string; url: string; thumb: string; w: number; h: number };
+export type DraftFile = { key: string; draft: string; format: "story" | "post"; langs: Lang[]; name: string; title: string; label: string; url: string; thumb: string; w: number; h: number };
 
 /** Every image a card's drafts produce: story + post, and per language for branded templates. */
 export function draftFiles(cardId: string, brand: Brand, langs: Lang[]): DraftFile[] {
@@ -58,6 +58,9 @@ export function draftFiles(cardId: string, brand: Brand, langs: Lang[]): DraftFi
         const tag = ls.join("-");
         return {
           key: `${d.id}-${tag}-${f.id}`,
+          draft: d.id,
+          format: f.id,
+          langs: ls,
           name: `${cardId}-${d.id}-${tag}-${f.id}.png`,
           title: draftName(d),
           label: `${f.label} · ${ls.map((l) => l.toUpperCase()).join("+")}`,

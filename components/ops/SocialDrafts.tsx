@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SOCIAL_DRAFTS, draftFiles } from "@/lib/graphics/social";
 import type { Brand } from "@/lib/graphics/templates";
 import type { Lang, SituationCard } from "@/lib/types";
+import { cardText } from "@/lib/scenarios/ro";
 
 // Instagram story + post drafts for one card, rendered and downloaded the moment the card
 // appears (early warnings included), so posting after "approve" is one tap.
@@ -19,6 +20,7 @@ const TXT = {
     share: "Distribuie pe Instagram",
     download: "Descarcă tot",
     open: "Deschide la rezoluție completă",
+    format: { story: "Story", post: "Postare 4:5" },
   },
   en: {
     title: "Instagram",
@@ -29,8 +31,20 @@ const TXT = {
     share: "Share to Instagram",
     download: "Download all",
     open: "Open at full size",
+    format: { story: "Story", post: "Post 4:5" },
   },
 } as const;
+
+// Romanian names of the drafts the cards use (the English ones come from the libraries)
+const NAME_RO: Record<string, string> = {
+  "artist-delay": "Artistul e pe drum (întârziere)",
+  "new-times": "Ore noi de concert",
+  traffic: "Trafic blocat pe DN39",
+  rain: "Vine ploaia",
+  allclear: "Ploaia a trecut",
+  onstage: "Acum pe scenă",
+  exit: "Ieșirea pe zone",
+};
 
 const LANG_SETS: { id: string; langs: Lang[] }[] = [
   { id: "EN+RO", langs: ["en", "ro"] },
@@ -63,6 +77,7 @@ export function SocialDrafts({ card, ui = "ro" }: { card: SituationCard; ui?: "r
   const ready = list.filter((f) => files[f.key]);
   const allReady = ready.length === list.length;
   const posted = card.status === "approved" && !set.inCase;
+  const label = (f: (typeof list)[number]) => `${t.format[f.format]} · ${f.langs.map((l) => l.toUpperCase()).join("+")}`;
 
   const downloadAll = () => {
     for (const f of ready) {
@@ -77,7 +92,7 @@ export function SocialDrafts({ card, ui = "ro" }: { card: SituationCard; ui?: "r
     const fs = ready.map((f) => files[f.key]);
     if (navigator.canShare?.({ files: fs })) {
       // on phones this opens the share sheet with the images: pick Instagram (story or post)
-      await navigator.share({ files: fs, title: card.title }).catch(() => {});
+      await navigator.share({ files: fs, title: cardText(card, ui).title }).catch(() => {});
       return;
     }
     downloadAll();
@@ -115,15 +130,15 @@ export function SocialDrafts({ card, ui = "ro" }: { card: SituationCard; ui?: "r
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {list.map((f) => (
-          <a key={f.key} href={f.url} target="_blank" rel="noreferrer" title={`${f.title} · ${t.open}`} className="shrink-0">
+          <a key={f.key} href={f.url} target="_blank" rel="noreferrer" title={`${(ui === "ro" && NAME_RO[f.draft]) || f.title} · ${t.open}`} className="shrink-0">
             <img
               src={f.thumb}
-              alt={f.label}
+              alt={label(f)}
               loading="lazy"
               style={{ height: 120, aspectRatio: `${f.w} / ${f.h}` }}
               className={`w-auto rounded-phi-1 bg-black shadow-[0_.6rem_1.2rem_-.7rem_rgb(20_15_45/.6)] transition ${files[f.key] ? "" : "opacity-50"}`}
             />
-            <span className="mt-1 block font-mono text-[9.5px] text-ink-3">{f.label}</span>
+            <span className="mt-1 block font-mono text-[9.5px] text-ink-3">{label(f)}</span>
           </a>
         ))}
       </div>
