@@ -13,6 +13,7 @@ import { Arrivals } from "@/components/ops/Arrivals";
 import { Feed, KeyNumbers, SentLog, Timetable, Weather } from "@/components/ops/Panels";
 import { Panel } from "@/components/ops/bits";
 import { SimDock } from "@/components/ops/SimDock";
+import { StageScreens } from "@/components/venue/StageScreens";
 
 // The festival-day console: what ops sees on the day. The simulation that drives it lives
 // in the separate dock (bottom right).
@@ -91,6 +92,7 @@ export default function Ops() {
         </div>
 
         <div className="flex flex-col gap-4 xl:col-span-7">
+          <StageScreens s={s} minutes={minutes} time={time} />
           <Arrivals minutes={minutes} />
           <Timetable s={s} minutes={minutes} scenario={scenario} />
           <SentLog s={s} />

@@ -1,0 +1,94 @@
+/* Stage screens. Sizes use container units so text scales with each screen. */
+.v-stage { position: relative; width: 100%; overflow: hidden; background: #000; border-radius: inherit; }
+.v-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.v-screen { position: absolute; overflow: hidden; background: #030306; transition: background .4s; }
+.v-screen.t-circle { clip-path: ellipse(50% 50% at 50% 50%); }
+.v-screen.t-arch { clip-path: ellipse(50% 100% at 50% 100%); }
+.v-safe { position: absolute; top: 0; bottom: 0; container-type: size; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+
+/* Screens light up one after another, 300 ms apart: white flash, then the message. */
+.v-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+  animation: v-flash .5s ease-out both; animation-delay: calc(var(--i) * 300ms); }
+.v-content { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  animation: v-show .35s ease-out both; animation-delay: calc(var(--i) * 300ms + 150ms); position: relative; }
+@keyframes v-flash { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes v-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .v-flash { display: none; } .v-content { animation: none; } }
+
+.v-idle { font-weight: 800; letter-spacing: .25em; font-size: 9cqh; color: rgb(255 255 255 / .12); }
+.v-head, .v-row, .v-line, .v-short { text-transform: uppercase; line-height: .95; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.v-head { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.v-rows { display: flex; flex-direction: column; align-items: center; }
+.v-sub { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.v-pill { border-radius: 999px; white-space: nowrap; text-transform: uppercase; }
+.v-brand { display: flex; align-items: center; gap: .4em; white-space: nowrap; }
+.v-brand img { height: 1em; width: auto; }
+.v-corner { position: absolute; top: 14cqh; text-transform: uppercase; }
+
+/* ── sizes per screen type ── */
+.t-circle .v-content { padding: 15cqh 16cqw; gap: 2.2cqh; }
+.t-main .v-content { padding: 6cqh 6cqw; gap: 2.2cqh; }
+.t-circle .v-brand, .t-main .v-brand { font-size: 5cqh; margin-bottom: 1.5cqh; }
+.t-circle .v-kicker, .t-main .v-kicker { font-size: 4.6cqh; }
+.t-circle .v-head { font-size: 15cqh; }
+.t-main .v-head { font-size: 20cqh; }
+.t-circle .v-row { font-size: 10.5cqh; }
+.t-main .v-row { font-size: 14cqh; }
+.t-circle .v-sub, .t-main .v-sub { font-size: 4.2cqh; line-height: 1.25; max-width: 92%; }
+.t-circle .v-pill, .t-main .v-pill { font-size: 3.4cqh; padding: .45em 1.1em; margin-top: 1.5cqh; }
+.t-circle .v-corner, .t-main .v-corner { font-size: 3cqh; }
+.t-circle .v-corner.l { left: 24cqw; } .t-circle .v-corner.r { right: 24cqw; }
+.t-main .v-corner { top: 5cqh; } .t-main .v-corner.l { left: 4cqw; } .t-main .v-corner.r { right: 4cqw; }
+
+.t-wide .v-content { padding: 0 4cqw; gap: 3cqh; }
+.t-wide .v-kicker { font-size: min(16cqh, 4cqw); }
+.t-wide .v-line { font-size: min(42cqh, 8.2cqw); }
+.t-wide .v-sub { font-size: 16cqh; -webkit-line-clamp: 1; line-height: 1.1; }
+
+.t-ticker .v-short { font-size: min(56cqh, 11cqw); }
+.t-arch .v-short { font-size: 36cqh; padding-top: 24cqh; }
+
+.t-tall .v-content { padding: 6cqh 6cqw; gap: 3cqh; }
+.t-tall .v-kicker { font-size: 8cqw; white-space: normal; }
+.t-tall .v-head { font-size: 22cqw; -webkit-line-clamp: 4; overflow-wrap: anywhere; }
+.t-tall .v-row { font-size: 15cqw; white-space: normal; }
+
+/* ── theme: Houston (our brand) ── */
+.th-houston .v-screen.on { background: radial-gradient(ellipse at 50% 35%, #232a5e 0%, #0d0b24 72%); box-shadow: inset 0 0 0 1px rgb(63 136 197 / .25); }
+.th-houston .v-screen.on.rain { background: radial-gradient(ellipse at 50% 35%, #12406f 0%, #06101f 72%); }
+.th-houston .v-head, .th-houston .v-row, .th-houston .v-line, .th-houston .v-short { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em; color: #fff; }
+.th-houston .v-kicker { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .22em; color: var(--color-flare); }
+.th-houston .v-time, .th-houston .v-short { color: var(--color-flare); }
+.th-houston .rain .v-kicker, .th-houston .rain .v-time, .th-houston .rain .v-short { color: #8cc8ff; }
+.th-houston .v-sub { font-family: var(--font-sans); color: rgb(255 255 255 / .78); }
+.th-houston .v-brand { font-family: var(--font-mono); letter-spacing: .2em; color: rgb(255 255 255 / .7); }
+.th-houston .v-pill { font-family: var(--font-mono); letter-spacing: .12em; color: #fff; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .25); }
+.th-houston .v-idle { font-family: var(--font-display); }
+
+/* ── theme: Beach, Please! (black, neon green, heavy condensed caps) ── */
+.th-bp .v-screen.on { background: radial-gradient(ellipse at 50% 125%, rgb(0 255 0 / .2), transparent 60%), #050505; }
+.th-bp .v-screen.on.rain { background: radial-gradient(ellipse at 50% 125%, rgb(255 201 77 / .22), transparent 60%), #050505; }
+.th-bp .v-head, .th-bp .v-row, .th-bp .v-line, .th-bp .v-short, .th-bp .v-idle { font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif; font-weight: 400; color: #fff; letter-spacing: .005em; }
+.th-bp .v-time, .th-bp .v-short { color: #00ff00; }
+.th-bp .rain .v-time, .th-bp .rain .v-short { color: #ffc94d; }
+.th-bp .v-kicker { font-family: var(--font-sans); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; }
+.th-bp .v-kicker::before { content: "▼ "; color: #00ff00; font-size: .8em; }
+.th-bp .rain .v-kicker::before { color: #ffc94d; }
+.th-bp .v-sub { font-family: var(--font-sans); font-weight: 600; color: rgb(255 255 255 / .72); }
+.th-bp .v-brand { font-family: var(--font-anton), Impact, sans-serif; font-style: italic; color: #00ff00; letter-spacing: .01em; }
+.th-bp .v-pill { font-family: var(--font-sans); font-weight: 800; color: #000; background: #00ff00; }
+.th-bp .rain .v-pill { background: #ffc94d; }
+
+/* ── theme: NIBIRU (black, pink, bold grotesk caps, poster corners) ── */
+.th-nibiru .v-screen.on { background: radial-gradient(ellipse at 50% -15%, rgb(255 79 216 / .5), transparent 58%), radial-gradient(ellipse at 15% 120%, rgb(123 47 247 / .45), transparent 60%), #000; }
+.th-nibiru .v-screen.on.rain { background: radial-gradient(ellipse at 50% -15%, rgb(90 140 255 / .55), transparent 58%), radial-gradient(ellipse at 15% 120%, rgb(123 47 247 / .45), transparent 60%), #000; }
+.th-nibiru .v-head, .th-nibiru .v-row, .th-nibiru .v-line, .th-nibiru .v-short, .th-nibiru .v-idle { font-family: var(--font-sans); font-weight: 800; letter-spacing: -.035em; color: #fff; }
+.th-nibiru .v-time, .th-nibiru .v-short { color: #ffa0d1; }
+.th-nibiru .v-kicker { font-family: var(--font-sans); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #ffa0d1; }
+.th-nibiru .v-sub { font-family: var(--font-sans); font-weight: 500; color: rgb(255 255 255 / .8); }
+.th-nibiru .v-brand { font-family: var(--font-sans); font-weight: 800; letter-spacing: .02em; color: #fff; }
+.th-nibiru .v-brand i { width: .95em; height: .95em; border-radius: 50%; border: .16em solid #fff; display: inline-block;
+  background: linear-gradient(135deg, transparent 44%, #fff 44%, #fff 56%, transparent 56%); }
+.th-nibiru .v-corner { font-family: var(--font-sans); font-weight: 700; color: #fff; letter-spacing: .02em; }
+.th-nibiru .v-pill { font-family: var(--font-sans); font-weight: 700; color: #000; background: #ffa0d1; }
