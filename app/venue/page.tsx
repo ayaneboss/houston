@@ -46,7 +46,7 @@ export default function Venue() {
       </div>
 
       <p className="font-mono text-[11px] tracking-wider text-paper/40 uppercase">
-        Simulation · AI-generated stage photo · Festival looks recreated in type, not official logos
+        Simulation · AI-generated stage photo · Screens use the same templates as the Instagram posts, with open-licence fonts standing in for the festivals’ own
       </p>
     </main>
   );

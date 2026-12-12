@@ -7,7 +7,8 @@ import { fill, type Brand, type IconName, type Level, type Template } from "./te
 import type { Statement } from "./statements";
 
 export type Logos = { bp: string; nibiru: string };
-export type Spec = { t: Template; brand: Brand; lang: Lang; w: number; h: number; vars: Record<string, string>; round?: boolean };
+/** shape: force a layout (stage screens: a thin LED strip is a band even when its visible part is short) */
+export type Spec = { t: Template; brand: Brand; lang: Lang; w: number; h: number; vars: Record<string, string>; round?: boolean; shape?: Shape };
 
 // ── brand tokens (see .claude/skills/*-brand/SKILL.md) ──
 const BRAND = {
@@ -161,13 +162,13 @@ function fit(text: string, boxW: number, boxH: number, o: { cw: number; lh: numb
   return Math.floor(o.min ?? 8);
 }
 
-type Shape = "wide" | "band" | "square" | "portrait";
+export type Shape = "wide" | "band" | "square" | "portrait";
 const shapeOf = (w: number, h: number): Shape => {
   const r = w / h;
   return r >= 4 ? "band" : r >= 1.3 ? "wide" : r >= 0.8 ? "square" : "portrait";
 };
 
-export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos: Logos) {
+export function renderGraphic({ t, brand, lang, w, h, vars, round, shape: forced }: Spec, logos: Logos) {
   const B = BRAND[brand];
   const lv = t.level;
   const crit = lv === "critical";
@@ -177,7 +178,7 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos
   const head = fill(c.head, vars);
   const body = fill(c.body, vars);
   const action = fill(c.action, vars);
-  const shape = round ? "square" : shapeOf(w, h);
+  const shape = round ? "square" : (forced ?? shapeOf(w, h));
   const s = Math.min(w, h);
 
   // ── background ──
@@ -204,7 +205,7 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos
   // logo / brand mark
   const logo = (height: number) =>
     crit ? (
-      <div style={{ display: "flex", fontFamily: B.headFont, fontWeight: B.headWeight, fontSize: height * 0.42, color: "rgba(255,255,255,0.75)", letterSpacing: "0.04em" }}>{B.name}</div>
+      <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: B.headFont, fontWeight: B.headWeight, fontSize: height * 0.42, color: "rgba(255,255,255,0.75)", letterSpacing: "0.04em" }}>{B.name}</div>
     ) : (
       <img src={brand === "bp" ? logos.bp : logos.nibiru} width={Math.round(height * B.logoRatio)} height={Math.round(height)} alt="" />
     );
@@ -230,6 +231,8 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos
         display: "flex",
         alignSelf: self,
         alignItems: "center",
+        flexShrink: 0,
+        whiteSpace: "nowrap",
         fontFamily: B.textFont,
         fontWeight: 700,
         fontSize: size,
@@ -294,7 +297,13 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos
     const logoW = h >= 90 || crit ? (crit ? [...B.name].length * logoH * 0.42 * 0.62 : logoH * B.logoRatio) : 0;
     const pillSize = h * 0.2;
     const pillW = [...action].length * pillSize * 0.62 + pillSize * 2.4;
-    const textW = w - P * 5 - markW - logoW - pillW;
+    // a short strip (a stage-side LED bar) keeps the headline: the logo goes first, then the pill
+    let showLogo = logoW > 0;
+    let showPill = true;
+    const room = () => w - P * (3 + Number(showLogo) + Number(showPill)) - markW - (showLogo ? logoW : 0) - (showPill ? pillW : 0);
+    if (room() < w * 0.35) showLogo = false;
+    if (room() < w * 0.35) showPill = false;
+    const textW = room();
     const size = fit(headText, textW, h * 0.7, { cw: headCw, lh: 1, maxLines: 1, max: h * 0.56, min: h * 0.2 });
     return root(
       <div style={{ display: "flex", alignItems: "center", width: w, height: h, padding: `0 ${P}px`, gap: P }}>
@@ -305,9 +314,9 @@ export function renderGraphic({ t, brand, lang, w, h, vars, round }: Spec, logos
         ) : (
           <Icon name={t.icon} size={markW} color={crit ? B.red[1] : "#000"} bg={crit ? "#fff" : acc} />
         )}
-        <div style={{ display: "flex", flex: 1, ...headStyle, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>{headText}</div>
-        {pill(pillSize, "center")}
-        {logoW ? logo(logoH) : null}
+        <div style={{ display: "flex", flex: 1, minWidth: 0, overflow: "hidden", ...headStyle, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>{headText}</div>
+        {showPill ? pill(pillSize, "center") : null}
+        {showLogo ? logo(logoH) : null}
       </div>,
     );
   }

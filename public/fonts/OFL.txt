@@ -1,0 +1,6 @@
+Anton, Montserrat and Space Grotesk are licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). Downloaded from Google Fonts. They stand in for the
+festivals' own licensed faces (Beach, Please!'s "gravity", NIBIRU's Helvetica Now
+Display), which are not redistributed here.
+
+Arimo (Apache License 2.0, Google Fonts) stands in for Helvetica/Arial in the plain statement style.

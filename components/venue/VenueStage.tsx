@@ -1,15 +1,30 @@
 "use client";
 
-import { Anton } from "next/font/google";
 import { useSyncExternalStore } from "react";
 import { LANGS, type HoustonState, type Lang } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
 import { readTheme, screenContent, type Announcement, type Source, type Theme } from "./announce";
-import { SCENES, occMask, type Screen } from "./scenes";
+import { SCENES, occMask, type Scene, type Screen } from "./scenes";
+import { posterDesign, type PosterDesign } from "./poster-design";
+import { Poster } from "./Poster";
+import type { Shape } from "@/lib/graphics/render";
 import "./venue.css";
 
-// Stand-in for Beach, Please!'s heavy condensed display face.
-const anton = Anton({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--font-anton" });
+/**
+ * Layout per screen: the ring is the round post; a strip thinner than 2.6:1 (even when a speaker
+ * hides part of it) is a one-line band; anything else takes the post's own layout for its shape.
+ */
+const shapeFor = (type: Screen["type"], w: number, h: number): Shape | undefined => (type !== "circle" && w / h >= 2.6 ? "band" : undefined);
+/** Nominal resolution of the longest side: the layout is computed there, then scaled to the photo. */
+const NOMINAL = 1600;
+
+function nominal(scene: Scene, sc: Screen): [number, number] {
+  const [s0, s1] = sc.safe ?? [0, 100];
+  const pw = (scene.w * sc.pos[2] * (s1 - s0)) / 10000;
+  const ph = (scene.h * sc.pos[3]) / 100;
+  const k = NOMINAL / Math.max(pw, ph);
+  return [Math.round(pw * k), Math.round(ph * k)];
+}
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("storage", cb);
@@ -41,21 +56,26 @@ export function VenueStage({
   const now = useNow(1000);
   const scene = SCENES.find((x) => x.id === sceneId) ?? SCENES[0];
   const content = screenContent(s, minutes, preview);
+  // the festival brands draw each screen as the card's post; Houston's own look stays plain
+  const design = theme === "houston" ? null : posterDesign(s, minutes, preview);
   const step = Math.floor(now / ROTATE_MS);
 
   return (
-    <div className={`v-stage th-${theme} ${anton.variable}`} style={{ aspectRatio: `${scene.w} / ${scene.h}` }}>
+    <div className={`v-stage th-${theme}`} style={{ aspectRatio: `${scene.w} / ${scene.h}` }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={scene.image} alt="Main stage at night with its LED screens" />
       {scene.screens.map((sc, i) => {
         const lang = LANGS[(LANGS.indexOf(sc.lang) + step) % LANGS.length];
         return (
           <ScreenView
-            key={`${sc.id}-${content.key}`}
+            key={`${sc.id}-${design?.key ?? content.key}`}
+            scene={scene}
             screen={sc}
             index={i}
             theme={theme}
             a={content.kind === "idle" ? null : content.byLang(lang)}
+            design={sc.type === "arch" ? null : design}
+            levelOf={design}
             lang={lang}
           />
         );
@@ -64,13 +84,35 @@ export function VenueStage({
   );
 }
 
-function ScreenView({ screen: sc, index, theme, a, lang }: { screen: Screen; index: number; theme: Theme; a: Announcement | null; lang: Lang }) {
+function ScreenView({
+  scene,
+  screen: sc,
+  index,
+  theme,
+  a,
+  design,
+  levelOf,
+  lang,
+}: {
+  scene: Scene;
+  screen: Screen;
+  index: number;
+  theme: Theme;
+  a: Announcement | null;
+  design: PosterDesign | null;
+  levelOf: PosterDesign | null;
+  lang: Lang;
+}) {
   const [l, t, w, h] = sc.pos;
+  const [nw, nh] = nominal(scene, sc);
+  const on = !!a || !!design;
+  // the plain screens (the arch) take the colour of the message's level, like the post
+  const level = theme === "houston" ? undefined : (design ?? levelOf)?.t.level;
   const [s0, s1] = sc.safe ?? [0, 100];
   const mask = occMask(sc.occ);
   return (
     <div
-      className={`v-screen t-${sc.type} ${a ? "on" : "idle"} ${a?.rain ? "rain" : ""}`}
+      className={`v-screen t-${sc.type} ${on ? "on" : "idle"} ${design ? "poster" : ""} ${a?.rain ? "rain" : ""} ${level ? `lv-${level}` : ""}`}
       style={
         {
           left: `${l}%`,
@@ -84,9 +126,17 @@ function ScreenView({ screen: sc, index, theme, a, lang }: { screen: Screen; ind
       }
     >
       <div className="v-safe" style={{ left: `${s0}%`, width: `${s1 - s0}%` }}>
-        {a ? <Content type={sc.type} theme={theme} a={a} key={lang} /> : <Idle theme={theme} type={sc.type} />}
+        {design && theme !== "houston" ? (
+          <div className="v-content" key={lang}>
+            <Poster t={design.t} vars={design.vars} brand={theme} lang={lang} w={nw} h={nh} round={sc.type === "circle"} shape={shapeFor(sc.type, nw, nh)} />
+          </div>
+        ) : a ? (
+          <Content type={sc.type} theme={theme} a={a} key={lang} />
+        ) : (
+          <Idle theme={theme} type={sc.type} />
+        )}
       </div>
-      {a && <div className="v-flash" />}
+      {on && <div className="v-flash" />}
     </div>
   );
 }
@@ -94,10 +144,11 @@ function ScreenView({ screen: sc, index, theme, a, lang }: { screen: Screen; ind
 const BRAND: Record<Theme, string> = { houston: "HOUSTON", bp: "BEACH, PLEASE!", nibiru: "NIBIRU" };
 
 function Brand({ theme }: { theme: Theme }) {
-  if (theme === "nibiru")
+  if (theme === "nibiru" || theme === "bp")
     return (
-      <div className="v-brand">
-        <i aria-hidden /> NIBIRU
+      <div className="v-brand logo">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/brand/${theme}-logo.svg`} alt={BRAND[theme]} />
       </div>
     );
   if (theme === "houston")
@@ -107,7 +158,7 @@ function Brand({ theme }: { theme: Theme }) {
         <img src="/brand/houston-icon-dark.svg" alt="" /> HOUSTON · LIVE
       </div>
     );
-  return <div className="v-brand">BEACH, PLEASE!</div>;
+  return <div className="v-brand">{BRAND[theme]}</div>;
 }
 
 const PILL: Record<Theme, string> = {
@@ -186,5 +237,7 @@ function Content({ type, theme, a }: { type: Screen["type"]; theme: Theme; a: An
 
 function Idle({ theme, type }: { theme: Theme; type: Screen["type"] }) {
   if (type !== "circle" && type !== "main") return null;
-  return <div className="v-idle">{BRAND[theme]}</div>;
+  if (theme === "houston") return <div className="v-idle">{BRAND[theme]}</div>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={`v-idle-logo ${theme}`} src={`/brand/${theme}-logo.svg`} alt={BRAND[theme]} />;
 }

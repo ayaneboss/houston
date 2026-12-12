@@ -1,4 +1,16 @@
 /* Stage screens. Sizes use container units so text scales with each screen. */
+
+/* The post faces (the same files the PNG renderer uses), under the names render.tsx asks for. */
+@font-face { font-family: "Anton"; src: url("/fonts/Anton-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("/fonts/Montserrat-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("/fonts/Montserrat-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("/fonts/Montserrat-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/SpaceGrotesk-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/SpaceGrotesk-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+/* Anton and Space Grotesk have no Cyrillic: like the PNG renderer, Bulgarian falls back to Montserrat. */
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/Montserrat-Medium.ttf") format("truetype"); font-weight: 500; unicode-range: U+0400-04FF; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/Montserrat-Bold.ttf") format("truetype"); font-weight: 700; unicode-range: U+0400-04FF; font-display: swap; }
+@font-face { font-family: "Anton"; src: url("/fonts/Montserrat-ExtraBold.ttf") format("truetype"); font-weight: 400; unicode-range: U+0400-04FF; font-display: swap; }
 .v-stage { position: relative; width: 100%; overflow: hidden; background: #000; border-radius: inherit; }
 .v-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
@@ -25,6 +37,15 @@
 .v-brand { display: flex; align-items: center; gap: .4em; white-space: nowrap; }
 .v-brand img { height: 1em; width: auto; }
 .v-corner { position: absolute; top: 14cqh; text-transform: uppercase; }
+
+/* A screen drawn as the post: the design fills the screen, laid out at its nominal resolution. */
+.v-screen.poster .v-content { padding: 0; gap: 0; }
+.v-poster { position: absolute; inset: 0; overflow: hidden; }
+.v-idle-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .16; max-width: 70%; }
+.v-idle-logo.bp { height: 36cqh; }
+.v-idle-logo.nibiru { height: 9cqh; }
+.v-brand.logo img { height: 1.7em; }
+.th-nibiru .v-brand.logo img { height: .9em; }
 
 /* ── sizes per screen type ── */
 .t-circle .v-content { padding: 15cqh 16cqw; gap: 2.2cqh; }
@@ -66,29 +87,39 @@
 .th-houston .v-pill { font-family: var(--font-mono); letter-spacing: .12em; color: #fff; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .25); }
 .th-houston .v-idle { font-family: var(--font-display); }
 
-/* ── theme: Beach, Please! (black, neon green, heavy condensed caps) ── */
-.th-bp .v-screen.on { background: radial-gradient(ellipse at 50% 125%, rgb(0 255 0 / .2), transparent 60%), #050505; }
-.th-bp .v-screen.on.rain { background: radial-gradient(ellipse at 50% 125%, rgb(255 201 77 / .22), transparent 60%), #050505; }
-.th-bp .v-head, .th-bp .v-row, .th-bp .v-line, .th-bp .v-short, .th-bp .v-idle { font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif; font-weight: 400; color: #fff; letter-spacing: .005em; }
+/* ── theme: Beach, Please! (the post tokens: #050505, neon green, Anton caps on a navy drop, Montserrat) ── */
+.th-bp .v-screen.on { background: radial-gradient(ellipse 90% 60% at 50% 118%, rgb(0 255 0 / .33), rgb(0 255 0 / .08) 45%, transparent 75%), #050505; }
+.th-bp .v-screen.on.rain { background: radial-gradient(ellipse 90% 60% at 50% 118%, rgb(255 201 77 / .33), rgb(255 201 77 / .08) 45%, transparent 75%), #050505; }
+.th-bp .v-head, .th-bp .v-row, .th-bp .v-line, .th-bp .v-short, .th-bp .v-idle { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; color: #fff; letter-spacing: 0; line-height: .9; text-shadow: 0 .06em 0 #0b1530; }
 .th-bp .v-time, .th-bp .v-short { color: #00ff00; }
 .th-bp .rain .v-time, .th-bp .rain .v-short { color: #ffc94d; }
-.th-bp .v-kicker { font-family: var(--font-sans); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; }
-.th-bp .v-kicker::before { content: "▼ "; color: #00ff00; font-size: .8em; }
-.th-bp .rain .v-kicker::before { color: #ffc94d; }
-.th-bp .v-sub { font-family: var(--font-sans); font-weight: 600; color: rgb(255 255 255 / .72); }
-.th-bp .v-brand { font-family: var(--font-anton), Impact, sans-serif; font-style: italic; color: #00ff00; letter-spacing: .01em; }
-.th-bp .v-pill { font-family: var(--font-sans); font-weight: 800; color: #000; background: #00ff00; }
-.th-bp .rain .v-pill { background: #ffc94d; }
+.th-bp .v-kicker { font-family: "Montserrat", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #fff; display: flex; align-items: center; gap: .45em; }
+.th-bp .v-kicker::before { content: ""; width: .9em; height: .78em; flex: none; background: #00ff00; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.th-bp .rain .v-kicker::before { background: #ffc94d; }
+.th-bp .v-sub { font-family: "Montserrat", sans-serif; font-weight: 500; color: rgb(255 255 255 / .8); line-height: 1.25; }
+.th-bp .v-brand { font-family: "Anton", Impact, sans-serif; color: #00ff00; }
+.th-bp .v-pill { font-family: "Montserrat", sans-serif; font-weight: 700; color: #000; background: #00ff00; box-shadow: 0 .4em 1.2em -.4em rgb(0 255 0 / .67); }
+.th-bp .rain .v-pill { background: #ffc94d; box-shadow: 0 .4em 1.2em -.4em rgb(255 201 77 / .67); }
 
-/* ── theme: NIBIRU (black, pink, bold grotesk caps, poster corners) ── */
-.th-nibiru .v-screen.on { background: radial-gradient(ellipse at 50% -15%, rgb(255 79 216 / .5), transparent 58%), radial-gradient(ellipse at 15% 120%, rgb(123 47 247 / .45), transparent 60%), #000; }
-.th-nibiru .v-screen.on.rain { background: radial-gradient(ellipse at 50% -15%, rgb(90 140 255 / .55), transparent 58%), radial-gradient(ellipse at 15% 120%, rgb(123 47 247 / .45), transparent 60%), #000; }
-.th-nibiru .v-head, .th-nibiru .v-row, .th-nibiru .v-line, .th-nibiru .v-short, .th-nibiru .v-idle { font-family: var(--font-sans); font-weight: 800; letter-spacing: -.035em; color: #fff; }
-.th-nibiru .v-time, .th-nibiru .v-short { color: #ffa0d1; }
-.th-nibiru .v-kicker { font-family: var(--font-sans); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #ffa0d1; }
-.th-nibiru .v-sub { font-family: var(--font-sans); font-weight: 500; color: rgb(255 255 255 / .8); }
-.th-nibiru .v-brand { font-family: var(--font-sans); font-weight: 800; letter-spacing: .02em; color: #fff; }
-.th-nibiru .v-brand i { width: .95em; height: .95em; border-radius: 50%; border: .16em solid #fff; display: inline-block;
-  background: linear-gradient(135deg, transparent 44%, #fff 44%, #fff 56%, transparent 56%); }
-.th-nibiru .v-corner { font-family: var(--font-sans); font-weight: 700; color: #fff; letter-spacing: .02em; }
-.th-nibiru .v-pill { font-family: var(--font-sans); font-weight: 700; color: #000; background: #ffa0d1; }
+/* ── theme: NIBIRU (the post tokens: black, pink and violet glows, Space Grotesk, a dot before the kicker) ── */
+.th-nibiru .v-screen.on { background: radial-gradient(ellipse 70% 55% at 50% -12%, rgb(255 79 216 / .53), transparent 70%), radial-gradient(ellipse 60% 55% at 8% 112%, rgb(123 47 247 / .67), transparent 70%), #000; }
+.th-nibiru .v-screen.on.rain { background: radial-gradient(ellipse 70% 55% at 50% -12%, rgb(255 177 61 / .53), transparent 70%), radial-gradient(ellipse 60% 55% at 8% 112%, rgb(123 47 247 / .67), transparent 70%), #000; }
+.th-nibiru .v-head, .th-nibiru .v-row, .th-nibiru .v-line, .th-nibiru .v-short, .th-nibiru .v-idle { font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: -.035em; line-height: .98; color: #fff; }
+.th-nibiru .v-head { text-transform: none; }
+.th-nibiru .v-time, .th-nibiru .v-short { color: #ff93d9; }
+.th-nibiru .rain .v-time, .th-nibiru .rain .v-short { color: #ffd268; }
+.th-nibiru .v-kicker { font-family: "Space Grotesk", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #ff93d9; display: flex; align-items: center; gap: .45em; }
+.th-nibiru .v-kicker::before { content: ""; width: .62em; height: .62em; flex: none; border-radius: 50%; background: currentColor; }
+.th-nibiru .rain .v-kicker { color: #ffd268; }
+.th-nibiru .v-sub { font-family: "Space Grotesk", sans-serif; font-weight: 500; color: rgb(255 255 255 / .8); line-height: 1.25; }
+.th-nibiru .v-brand { font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: .02em; color: #fff; }
+.th-nibiru .v-corner { font-family: "Space Grotesk", sans-serif; font-weight: 700; color: #fff; letter-spacing: .02em; }
+.th-nibiru .v-pill { font-family: "Space Grotesk", sans-serif; font-weight: 700; color: #000; background: #ff93d9; }
+.th-nibiru .rain .v-pill { background: #ffd268; }
+
+/* ── levels, as on the posts: advisory and warning in the brand's amber, critical on red ── */
+.th-bp .lv-advisory .v-time, .th-bp .lv-advisory .v-short, .th-bp .lv-warning .v-time, .th-bp .lv-warning .v-short { color: #ffc94d; }
+.th-nibiru .lv-advisory .v-time, .th-nibiru .lv-advisory .v-short, .th-nibiru .lv-warning .v-time, .th-nibiru .lv-warning .v-short { color: #ffd268; }
+.th-bp .v-screen.on.lv-critical { background: linear-gradient(160deg, #ff453a 0%, #c4170f 100%); }
+.th-nibiru .v-screen.on.lv-critical { background: linear-gradient(160deg, #f0413b 0%, #b3122a 100%); }
+.lv-critical .v-time, .lv-critical .v-short, .lv-critical .v-head, .lv-critical .v-line, .lv-critical .v-row { color: #fff; text-shadow: none; }
