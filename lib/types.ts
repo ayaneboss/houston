@@ -31,6 +31,8 @@ export type SituationCard = {
   supersedes?: string[];
   /** set-time changes that take effect when the card is approved */
   lineup_changes?: { artist: string; time: string }[];
+  /** a safety alert (the stop-show pause): pinned in red on phones and buzzes, like evacuation and lightning */
+  safety?: boolean;
   /** empty = ops-only card: approving it acknowledges, nothing is broadcast */
   channels: Channel[];
   /** withdrawn: approved, then taken back by ops (the message leaves the wall, phones mark it) */

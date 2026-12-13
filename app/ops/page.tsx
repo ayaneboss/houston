@@ -18,7 +18,7 @@ import { NewAnnouncementButton } from "@/components/ops/NewAnnouncement";
 import { LiveWatch } from "@/components/ops/LiveWatch";
 import { CrowdHeat } from "@/components/ops/CrowdHeat";
 import { SimDock } from "@/components/ops/SimDock";
-import { StartHere } from "@/components/ops/StartHere";
+import { PhoneQrButton, StartHere } from "@/components/ops/StartHere";
 import { ScreensOnline } from "@/components/ops/Delivered";
 import { NightReport } from "@/components/ops/NightReport";
 import { toMinutes } from "@/lib/scenarios";
@@ -58,7 +58,7 @@ export default function Ops() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4 pb-20 sm:p-6 sm:pb-20">
-      <header className="glass flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-phi-5 px-6 py-4">
+      <header className="glass relative z-30 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-phi-5 px-6 py-4">
         <div className="flex items-center gap-4">
           <Link href="/" aria-label="Houston home">
             <Logo variant="icon" className="h-9" />
@@ -95,6 +95,7 @@ export default function Ops() {
                   {label}
                 </a>
               ))}
+              <PhoneQrButton />
               <ScreensOnline />
               <span aria-hidden>·</span>
               <a href={roomHref("/security", sync.room)} target="_blank" rel="noreferrer" className="font-semibold text-[#a82e22] hover:underline">

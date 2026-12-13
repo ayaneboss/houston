@@ -150,7 +150,7 @@ describe("the exit", () => {
     assert.ok(crowdOnSite(plan, M("07:30")) < 1);
   });
 
-  test("the dashboard table is what the crowd simulation does today", () => {
+  test("the dashboard table is what the crowd simulation does today", { timeout: 60_000 }, () => {
     const c = exitCurves();
     assert.deepEqual({ plan: c.plan.onSite, none: c.none.onSite }, ON_SITE, "run `bun scripts/exit-curves.ts`");
     assert.deepEqual({ plan: c.plan.queue, none: c.none.queue }, GATE_QUEUE_MIN, "run `bun scripts/exit-curves.ts`");

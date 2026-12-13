@@ -295,9 +295,10 @@ export default function Phone() {
   );
 }
 
-/** How loudly a message speaks on the phone: a safety alert (evacuation, lightning), important (high severity), or normal. */
+/** How loudly a message speaks on the phone: a safety alert (evacuation, lightning, stop show), important (high severity), or normal. */
 function level(s: HoustonState, b: Broadcast): "safety" | "important" | "normal" {
-  if (isCritical(s.cards.find((c) => c.id === b.card_id)?.source)) return "safety";
+  const card = s.cards.find((c) => c.id === b.card_id);
+  if (card?.safety || isCritical(card?.source)) return "safety";
   return b.severity === "high" ? "important" : "normal";
 }
 

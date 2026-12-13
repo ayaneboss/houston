@@ -103,7 +103,7 @@ const TRY: { n: string; title: string; text: string; href?: string; cta?: string
   {
     n: "2",
     title: "Scan the code with your phone",
-    text: "The QR code on the dashboard turns your phone into a festival-goer's phone in the same private room. Safety alerts buzz.",
+    text: "The Phone QR button on the dashboard turns your phone into a festival-goer's phone in the same private room. Safety alerts are pinned in red.",
   },
   {
     n: "3",

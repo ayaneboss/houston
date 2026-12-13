@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { roomHref, useHouston, useSyncStatus } from "@/lib/store";
 import { setUiLang, useT, useUiLang, type UiLang } from "@/lib/i18n";
 import { FESTIVAL } from "@/lib/festival";
@@ -8,12 +9,18 @@ import { Eyebrow, Logo } from "@/components/ui";
 import { NightReport } from "@/components/ops/NightReport";
 
 // The night report on its own page: what this room's night looked like, and the crowd model
-// with and without Houston. Opens without a room too (then only the model half has numbers).
+// with and without Houston. Opened without a room (from the landing page, before any night was
+// played on this device) it shows only the model half, not whatever the shared room holds.
+const noop = () => () => {};
+const roomInUrl = () => new URLSearchParams(window.location.search).has("room");
+
 export default function Report() {
   const s = useHouston();
   const sync = useSyncStatus();
   const t = useT();
   const lang = useUiLang();
+  const asked = useSyncExternalStore(noop, roomInUrl, () => true);
+  const modelOnly = !asked && sync.room === "main";
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 sm:p-8">
       <header className="glass flex flex-wrap items-center justify-between gap-4 rounded-phi-5 px-6 py-4">
@@ -41,13 +48,13 @@ export default function Report() {
               </button>
             ))}
           </div>
-          <a href={roomHref("/ops", sync.room)} className="text-sm font-medium text-signal hover:underline">
+          <a href={modelOnly ? "/ops" : roomHref("/ops", sync.room)} className="text-sm font-medium text-signal hover:underline">
             ← {t.missionControl.split(" · ")[1] ?? "Dashboard"}
           </a>
         </div>
       </header>
       <section className="glass rounded-phi-5 p-6">
-        <NightReport s={s} />
+        <NightReport s={s} modelOnly={modelOnly} />
       </section>
     </main>
   );

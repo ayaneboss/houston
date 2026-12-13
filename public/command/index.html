@@ -313,6 +313,23 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Inside Houston (/security), public messages approved here also go to the room's LED wall,
 // stage screens and phones: the page around this frame turns them into sent Houston messages.
 const toHouston = data => { if (window.parent !== window) window.parent.postMessage({ source: "houston-command", ...data }, location.origin); };
+// What this console has put on Houston. Each one comes off Houston's screens and phones as soon as
+// it is off every one of its screens here: show resumed, "anulează ultima", reset, jump or expiry.
+let fwd = [], fwdN = 0;
+function forward(p, act) {
+  const id = `cmd-${Date.now().toString(36)}${(++fwdN).toString(36)}`;
+  fwd.push({ id, ro: p.msg.ro, screens: [...p.screens] });
+  toHouston({ kind: "public", id, msg: p.msg, pause: p.msg === TPL.pause, screens: p.screens.map(s => SCREENS[s].name), by: act.name, at: hhmm(S.t) });
+}
+function syncHouston() {
+  if (!fwd.length) return;
+  fwd = fwd.filter(f => {
+    // by text: "anulează ultima" restores the screens from a copy
+    const on = f.screens.some(sc => S.pub[sc] && S.pub[sc].msg.ro === f.ro);
+    if (!on) toHouston({ kind: "withdraw", id: f.id });
+    return on;
+  });
+}
 const hhmm = t => { const m = ((Math.floor(t) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const sign = v => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v));
 const sumN = arr => arr.reduce((s, m) => s + m.n, 0);
@@ -326,15 +343,15 @@ let _s = 12345; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
 
 // ---------- static data ----------
 const ZONES = {
-  Z1:  { name: "Poarta 1 · intrare + top-up", short: "Poarta 1", c: [1559, 427], r: 115, minG: 4, team: "C",
+  Z1:  { name: "Poarta A · intrare + top-up", short: "Poarta A", c: [1559, 427], r: 115, minG: 4, team: "C",
          curve: [[1320, 45], [1360, 52], [1372, 66], [1382, 82], [1395, 90], [1415, 74], [1440, 45], [1490, 25], [1505, 40], [1515, 82], [1530, 74], [1560, 35]] },
-  Z10: { name: "Exterior P1 · gară, parcare, autobuz", short: "Exterior P1", c: [1240, 470], r: 140, minG: 3, team: "C", lb: 1,
+  Z10: { name: "Exterior A · gară, parcare, autobuz", short: "Exterior A", c: [1240, 470], r: 140, minG: 3, team: "C", lb: 1,
          curve: [[1320, 35], [1380, 45], [1420, 30], [1500, 22], [1505, 60], [1515, 90], [1540, 75], [1570, 40]] },
-  Z2:  { name: "Poarta 2 · intrare dinspre stațiune", short: "Poarta 2", c: [3387, 1786], r: 110, minG: 4, team: "A",
+  Z2:  { name: "Poarta D · intrare dinspre stațiune", short: "Poarta D", c: [3387, 1786], r: 110, minG: 4, team: "A",
          curve: [[1320, 35], [1380, 50], [1420, 45], [1440, 30], [1500, 25], [1505, 60], [1515, 86], [1540, 60], [1570, 30]] },
-  Z3:  { name: "NIBIRU Arena · fața scenei", short: "Arena", c: [2590, 1490], r: 200, minG: 6, team: "A",
+  Z3:  { name: "Main Stage · fața scenei", short: "Main Stage", c: [2590, 1490], r: 200, minG: 6, team: "A",
          curve: [[1320, 38], [1360, 44], [1390, 52], [1400, 58], [1408, 70], [1416, 82], [1425, 90], [1440, 92], [1480, 90], [1500, 82], [1505, 45], [1520, 15]] },
-  Z4:  { name: "Central Stage · fața scenei", short: "Central Stage", c: [3170, 770], r: 170, minG: 5, team: "B",
+  Z4:  { name: "Orbit Stage · fața scenei", short: "Orbit Stage", c: [3170, 770], r: 170, minG: 5, team: "B",
          curve: [[1320, 58], [1360, 56], [1380, 50], [1420, 45], [1440, 58], [1470, 72], [1500, 66], [1530, 50], [1560, 30]] },
   Z5:  { name: "Food court + Piațeta NIBIRU", short: "Food court", c: [2880, 1000], r: 200, minG: 3, team: "D",
          curve: [[1320, 50], [1360, 52], [1380, 48], [1420, 38], [1440, 45], [1500, 62], [1510, 80], [1530, 55]] },
@@ -344,7 +361,7 @@ const ZONES = {
          curve: [[1320, 42], [1360, 46], [1400, 56], [1440, 52], [1500, 64], [1530, 40]] },
   Z8:  { name: "Atracții · Parc de distracții", short: "Atracții", c: [2074, 560], r: 140, minG: 2, team: "E",
          curve: [[1320, 55], [1360, 45], [1400, 30], [1440, 20], [1500, 15]] },
-  Z9:  { name: "Coridorul de est · Arena ↔ Central", short: "Coridor est", c: [3260, 1180], r: 125, minG: 2, team: "B",
+  Z9:  { name: "Coridorul de est · Main ↔ Orbit", short: "Coridor est", c: [3260, 1180], r: 125, minG: 2, team: "B",
          curve: [[1320, 35], [1380, 48], [1410, 58], [1440, 50], [1500, 70], [1510, 84], [1530, 50]] },
   WEST:{ name: "Pajiștea din vest · zonă tampon", short: "Pajiștea vest", c: [1990, 1410], r: 270, minG: 2, team: "E",
          curve: [[1320, 20], [1400, 25], [1500, 30], [1510, 45], [1540, 25]] },
@@ -352,8 +369,8 @@ const ZONES = {
 };
 const CROWD = Object.keys(ZONES).filter(id => ZONES[id].crowd !== false);
 const TEAMS = {
-  A: { name: "Echipa A · Arena", lead: "Andrei Pop", zones: ["Z3", "Z2"], hex: "#3f88c5", radio: 4 },
-  B: { name: "Echipa B · Central Stage", lead: "Cristina Dobre", zones: ["Z4", "Z9"], hex: "#7b61ff", radio: 5 },
+  A: { name: "Echipa A · Main Stage", lead: "Andrei Pop", zones: ["Z3", "Z2"], hex: "#3f88c5", radio: 4 },
+  B: { name: "Echipa B · Orbit Stage", lead: "Cristina Dobre", zones: ["Z4", "Z9"], hex: "#7b61ff", radio: 5 },
   C: { name: "Echipa C · Porți", lead: "Vlad Stan", zones: ["Z1", "Z10"], hex: "#14a3b8", radio: 2 },
   D: { name: "Echipa D · Food & nord", lead: "Ioana Matei", zones: ["Z5", "Z6"], hex: "#d6409f", radio: 6 },
   E: { name: "Echipa E · Vest & atracții", lead: "George Lungu", zones: ["Z7", "Z8", "WEST"], hex: "#b07a3c", radio: 7 },
@@ -366,13 +383,13 @@ const NAMES = ["Alex M.", "Bogdan R.", "Cosmin T.", "Darius V.", "Eduard N.", "F
   "Ștefan G.", "Teodor A.", "Victor U.", "Cătălin J.", "Dragoș K.", "Emil T.", "Laurențiu Ș.", "Mihai O.", "Robert I.", "Sebastian A."];
 const CHAIN = { safety: "Elena Vasile", chief: "Radu Marin" };
 const SCREENS = {
-  "S-OUT": { name: "Ecran exterior P1", zone: "Z10", p: [1290, 390] },
-  "S-P1":  { name: "Ecran Poarta 1", zone: "Z1", p: [1640, 470] },
-  "S-P2":  { name: "Ecran Poarta 2", zone: "Z2", p: [3320, 1720] },
-  "S-AL":  { name: "Arena · ecrane stânga", zone: "Z3", p: [2400, 1665] },
-  "S-AC":  { name: "Arena · ecranul central", zone: "Z3", p: [2590, 1625] },
-  "S-AR":  { name: "Arena · ecrane dreapta", zone: "Z3", p: [2780, 1665] },
-  "S-B":   { name: "Central Stage · ecrane", zone: "Z4", p: [3420, 720] },
+  "S-OUT": { name: "Ecran exterior A", zone: "Z10", p: [1290, 390] },
+  "S-P1":  { name: "Ecran Poarta A", zone: "Z1", p: [1640, 470] },
+  "S-P2":  { name: "Ecran Poarta D", zone: "Z2", p: [3320, 1720] },
+  "S-AL":  { name: "Main Stage · ecrane stânga", zone: "Z3", p: [2400, 1665] },
+  "S-AC":  { name: "Main Stage · ecranul central", zone: "Z3", p: [2590, 1625] },
+  "S-AR":  { name: "Main Stage · ecrane dreapta", zone: "Z3", p: [2780, 1665] },
+  "S-B":   { name: "Orbit Stage · ecrane", zone: "Z4", p: [3420, 720] },
   "S-FC":  { name: "Ecran Piațeta", zone: "Z5", p: [2880, 1090] },
   "S-N":   { name: "Ecran aleea de nord", zone: "Z6", p: [2660, 515] },
   "S-C":   { name: "Ecran Berăria", zone: "Z7", p: [1800, 680] },
@@ -380,20 +397,20 @@ const SCREENS = {
 const STAGE_OF = { Z3: "A", Z4: "B" };
 const STAGE_SCREENS = { A: ["S-AL", "S-AC", "S-AR"], B: ["S-B"] };
 const TPL = {
-  gate1: { ro: "Poarta 1: ~20 min. Încarcă din aplicație și sari peste coada de top-up.", en: "Gate 1: ~20 min. Top up in the app and skip the queue.", de: "Tor 1: ~20 Min. In der App aufladen und die Schlange überspringen.", bg: "Порта 1: ~20 мин. Заредете в приложението и пропуснете опашката.", hu: "1-es kapu: ~20 perc. Tölts fel az appban, és hagyd ki a sort." },
-  gate2: { ro: "Poarta 2: ~15 min. Top-up rapid din aplicație.", en: "Gate 2: ~15 min. Quick top-up in the app." },
+  gate1: { ro: "Poarta A: ~20 min. Încarcă din aplicație și sari peste coada de top-up.", en: "Gate A: ~20 min. Top up in the app and skip the queue.", de: "Tor A: ~20 Min. In der App aufladen und die Schlange überspringen.", bg: "Порта A: ~20 мин. Заредете в приложението и пропуснете опашката.", hu: "A-kapu: ~20 perc. Tölts fel az appban, és hagyd ki a sort." },
+  gate2: { ro: "Poarta D: ~15 min. Top-up rapid din aplicație.", en: "Gate D: ~15 min. Quick top-up in the app.", de: "Tor D: ~15 Min. Schnell in der App aufladen.", bg: "Порта D: ~15 мин. Бързо зареждане в приложението.", hu: "D-kapu: ~15 perc. Gyors feltöltés az appban." },
   arenaSide: { ro: "Mai e loc în lateral → partea dreaptă.", en: "More room on the side → right.", de: "Mehr Platz seitlich → rechts.", bg: "Има място отстрани → вдясно.", hu: "Oldalt több a hely → jobbra." },
-  centralBack: { ro: "Mai e loc în spate, spre Lidl ↗", en: "More room at the back, towards Lidl ↗" },
-  food: { ro: "Mâncare fără coadă: aleea de nord, standurile 7–13.", en: "No queue for food: north alley, stalls 7–13." },
-  food2: { ro: "Mâncare fără coadă: Piațeta, 2 min de mers.", en: "No queue for food: the Piazza, 2 min walk." },
-  wc: { ro: "WC fără coadă: lângă Arena (VIP), 4 min de mers.", en: "No queue toilets: next to the Arena (VIP), 4 min walk." },
-  corridor: { ro: "Spre Central Stage: prin pajiștea din vest, 6 min.", en: "To Central Stage: via the west lawn, 6 min." },
-  out: { ro: "Spre gară și parcare: aleea din stânga, fără grabă.", en: "To the station and parking: left path, no rush." },
+  centralBack: { ro: "Mai e loc în spate, spre Lidl ↗", en: "More room at the back, towards Lidl ↗", de: "Hinten ist mehr Platz, Richtung Lidl ↗", bg: "Има място отзад, към Lidl ↗", hu: "Hátul több a hely, a Lidl felé ↗" },
+  food: { ro: "Mâncare fără coadă: aleea de nord, standurile 7–13.", en: "No queue for food: north alley, stalls 7–13.", de: "Essen ohne Schlange: Nordallee, Stände 7–13.", bg: "Храна без опашка: северната алея, щандове 7–13.", hu: "Étel sorban állás nélkül: északi sétány, 7–13. stand." },
+  food2: { ro: "Mâncare fără coadă: Piațeta, 2 min de mers.", en: "No queue for food: the Piazza, 2 min walk.", de: "Essen ohne Schlange: die Piazza, 2 Min. zu Fuß.", bg: "Храна без опашка: площадчето, 2 мин пеша.", hu: "Étel sorban állás nélkül: a Piazza, 2 perc séta." },
+  wc: { ro: "WC fără coadă: lângă Main Stage (VIP), 4 min de mers.", en: "No queue toilets: next to the Main Stage (VIP), 4 min walk.", de: "Toiletten ohne Schlange: neben der Main Stage (VIP), 4 Min. zu Fuß.", bg: "Тоалетни без опашка: до Main Stage (VIP), 4 мин пеша.", hu: "Mosdó sorban állás nélkül: a Main Stage mellett (VIP), 4 perc séta." },
+  corridor: { ro: "Spre Orbit Stage: prin pajiștea din vest, 6 min.", en: "To Orbit Stage: via the west lawn, 6 min.", de: "Zur Orbit Stage: über die Westwiese, 6 Min.", bg: "Към Orbit Stage: през западната поляна, 6 мин.", hu: "Az Orbit Stage-hez: a nyugati réten át, 6 perc." },
+  out: { ro: "Spre gară și parcare: aleea din stânga, fără grabă.", en: "To the station and parking: left path, no rush.", de: "Zum Bahnhof und Parkplatz: linker Weg, ohne Eile.", bg: "Към гарата и паркинга: лявата алея, без бързане.", hu: "A vasútállomáshoz és a parkolóhoz: a bal oldali úton, nyugodtan." },
   pause: { ro: "Pauză scurtă. Faceți un pas înapoi. Ajutați-l pe cel de lângă voi.", en: "Short pause. Take a step back. Help the person next to you.", de: "Kurze Pause. Einen Schritt zurück. Helft eurem Nachbarn.", bg: "Кратка пауза. Направете крачка назад. Помогнете на човека до вас.", hu: "Rövid szünet. Lépj egyet hátra. Segíts a melletted állónak." },
-  exitL: { ro: "Gară · Parcare · Autobuz ← Poarta 1", en: "Train · Parking · Bus ← Gate 1", de: "Zug · Parken · Bus ← Tor 1", bg: "Влак · Паркинг · Автобус ← Порта 1", hu: "Vonat · Parkoló · Busz ← 1-es kapu" },
-  exitR: { ro: "Stațiune · Taxi → Poarta 2", en: "Town · Taxi → Gate 2", de: "Ort · Taxi → Tor 2", bg: "Курорт · Такси → Порта 2", hu: "Város · Taxi → 2-es kapu" },
-  exitC: { ro: "Mulțumim! Ieșiți după destinație: ← Poarta 1 · Poarta 2 →", en: "Thank you! Exit by destination: ← Gate 1 · Gate 2 →", de: "Danke! Ausgang nach Ziel: ← Tor 1 · Tor 2 →", bg: "Благодарим! Изход според посоката: ← Порта 1 · Порта 2 →", hu: "Köszönjük! Kijárat úti cél szerint: ← 1-es kapu · 2-es kapu →" },
-  evac: { ro: "Vă rugăm să vă deplasați calm spre pajiștea din vest. Urmați indicațiile staff-ului.", en: "Please move calmly to the west lawn. Follow the staff." },
+  exitL: { ro: "Gară · Parcare · Autobuz ← Poarta A", en: "Train · Parking · Bus ← Gate A", de: "Zug · Parken · Bus ← Tor A", bg: "Влак · Паркинг · Автобус ← Порта A", hu: "Vonat · Parkoló · Busz ← A-kapu" },
+  exitR: { ro: "Stațiune · Taxi → Poarta D", en: "Town · Taxi → Gate D", de: "Ort · Taxi → Tor D", bg: "Курорт · Такси → Порта D", hu: "Város · Taxi → D-kapu" },
+  exitC: { ro: "Mulțumim! Ieșiți după destinație: ← Poarta A · Poarta D →", en: "Thank you! Exit by destination: ← Gate A · Gate D →", de: "Danke! Ausgang nach Ziel: ← Tor A · Tor D →", bg: "Благодарим! Изход според посоката: ← Порта A · Порта D →", hu: "Köszönjük! Kijárat úti cél szerint: ← A-kapu · D-kapu →" },
+  evac: { ro: "Vă rugăm să vă deplasați calm spre pajiștea din vest. Urmați indicațiile staff-ului.", en: "Please move calmly to the west lawn. Follow the staff.", de: "Bitte geht ruhig zur Westwiese. Folgt den Anweisungen des Personals.", bg: "Моля, придвижете се спокойно към западната поляна. Следвайте указанията на персонала.", hu: "Kérjük, nyugodtan menjetek a nyugati rétre. Kövessétek a személyzet utasításait." },
 };
 const REDIRECT = {
   Z1: { screens: ["S-OUT"], tpl: "gate1", staff: "Deschideți banda de rezervă la top-up. Dirijați spre casele 3–4." },
@@ -402,7 +419,7 @@ const REDIRECT = {
   Z4: { screens: ["S-B"], tpl: "centralBack", staff: "Opriți accesul în față. Dirijați spre spate, lângă Lidl." },
   Z5: { screens: ["S-FC"], tpl: "food", staff: "Dirijați spre aleea de nord. Țineți inelul liber." },
   Z6: { screens: ["S-N"], tpl: "food2", staff: "Dirijați spre Piațetă. Țineți aleea liberă." },
-  Z7: { screens: ["S-C"], tpl: "wc", staff: "Coadă la WC: dirijați spre WC Arena." },
+  Z7: { screens: ["S-C"], tpl: "wc", staff: "Coadă la WC: dirijați spre WC Main Stage." },
   Z9: { screens: ["S-AR", "S-B"], tpl: "corridor", staff: "Coridorul de est e plin: dirijați prin pajiștea din vest." },
   Z10: { screens: ["S-OUT"], tpl: "out", staff: "Fluidizați spre gară. Nimeni nu merge pe lângă calea ferată." },
 };
@@ -432,7 +449,7 @@ function init() {
     th: { yellow: 60, red: 80, trend: 15 },
     deleg: { movesTeam: "lead", movesCross: "chief", staffAll: "chief", publicMsg: "org", stopShow: "org" },
     z: {}, guards: [], med: [], sugs: [], orders: [], pub: {}, reports: [], incidents: [], log: [], chat: [], scheduled: [],
-    show: { A: { name: "NIBIRU Arena", state: "live", ends: 1500, zone: "Z3" }, B: { name: "Central Stage", state: "live", ends: 1590, zone: "Z4" } },
+    show: { A: { name: "Main Stage", state: "live", ends: 1500, zone: "Z3" }, B: { name: "Orbit Stage", state: "live", ends: 1590, zone: "Z4" } },
     cool: {}, flags: {}, undo: null, seq: { S: 0, O: 0, R: 0 }, detailLog: false, expanded: { A: true },
     layers: { crowd: true, guards: true, screens: true, inc: true, official: false }, selZone: null, forcedMiss: false, acc: 0,
   };
@@ -549,7 +566,8 @@ function evaluate() {
       else if (SEVR[lv] > SEVR[open.sev]) upgrade(open, zoneSug(id, lv));
       continue;
     }
-    if (lv === "green" || cooled(key)) continue;
+    // while people are down here, the stop-show card is the one decision for this zone
+    if (lv === "green" || cooled(key) || openSug("crush:" + id)) continue;
     const def = need(id) - assigned(id);
     const wantsRedirect = lv === "red" && REDIRECT[id] && !hasPub(REDIRECT[id].screens) && !(STAGE_OF[id] && S.show[STAGE_OF[id]].state === "paused");
     if (def <= 0 && !wantsRedirect) continue;
@@ -666,11 +684,11 @@ function exitSug() {
   const at = 1495;
   return {
     key: "exit", zone: "Z3", sev: "yellow",
-    title: "Plan de ieșire: Arena se termină la 01:00",
-    why: ["Gara, parcarea și autobuzul sunt la Poarta 1, în partea opusă Arenei", "Fără plan, fluxurile se încrucișează în food court și pe coridorul de est", "Regula: ieșire după destinație, nu după poarta cea mai apropiată"],
+    title: "Plan de ieșire: Main Stage se termină la 01:00",
+    why: ["Gara, parcarea și autobuzul sunt la Poarta A, în partea opusă scenei Main Stage", "Fără plan, fluxurile se încrucișează în food court și pe coridorul de est", "Regula: ieșire după destinație, nu după poarta cea mai apropiată"],
     actions: {
       moves: [...pickDonors(2, "Z10", true), ...pickDonors(2, "Z2", true)],
-      staff: [{ to: { all: true }, sev: "yellow", what: "La 01:00 se termină Arena", do: "Ieșire după destinație: gară, parcare, autobuz → Poarta 1 prin pajiștea din vest. Stațiune, taxi → Poarta 2. Coridorul de est rămâne liber.", until: "01:40" }],
+      staff: [{ to: { all: true }, sev: "yellow", what: "La 01:00 se termină Main Stage", do: "Ieșire după destinație: gară, parcare, autobuz → Poarta A prin pajiștea din vest. Stațiune, taxi → Poarta D. Coridorul de est rămâne liber.", until: "01:40" }],
       pub: [
         { screens: ["S-AL"], msg: TPL.exitL, until: 30, at },
         { screens: ["S-AR", "S-P2"], msg: TPL.exitR, until: 30, at },
@@ -712,6 +730,8 @@ function propose(s, opts = {}) {
   s.needs = requiredRank(s.actions);
   s.requestedBy = opts.requestedBy || null;
   S.sugs.push(s);
+  // people down: the critical card replaces the zone's crowd card, so there is one decision, not two
+  if (s.sev === "critical" && s.zone) { const z = openSug("zone:" + s.zone); if (z) expire(z, `înlocuită de ${s.id}`); }
   const team = opts.team ?? (s.zone ? teamOfZone(s.zone) : null);
   S.chat.push({ who: "h", sug: s.id, t: S.t, rank: s.needs >= 2 ? 2 : 1, team: s.needs >= 2 ? null : team });
   log(s.sev === "critical" || s.sev === "red" ? "chief" : "sys", `${s.id} propus: ${stripTags(s.title)}`, { team: s.zone ? teamOfZone(s.zone) : null });
@@ -777,8 +797,8 @@ function exec(a, act, ref) {
   for (const p of a.pub || []) {
     const put = () => {
       p.screens.forEach(sc => S.pub[sc] = { msg: p.msg, from: S.t, until: p.until ? S.t + p.until : null, by: act.name }); log("org", `Ecrane ${p.screens.map(s => SCREENS[s].name).join(", ")}: „${p.msg.ro}”.`); dirty();
-      // the exit plan's left and right halves are for single screens; Houston gets the centre version
-      if (p.msg !== TPL.exitL && p.msg !== TPL.exitR) toHouston({ kind: "public", msg: p.msg, pause: p.msg === TPL.pause, screens: p.screens.map(s => SCREENS[s].name), by: act.name, at: hhmm(S.t) });
+      // Houston runs its own exit plan (gate by gate, after the last set), so the console's stays here
+      if (![TPL.exitL, TPL.exitR, TPL.exitC, TPL.out].includes(p.msg)) forward(p, act);
     };
     if (p.at && p.at > S.t) { S.scheduled.push({ at: p.at, done: false, run: put }); out.push(`🖥 Programat la ${hhmm(p.at)}: ${p.screens.map(s => SCREENS[s].name).join(", ")}`); }
     else { put(); out.push(`🖥 ${p.screens.map(s => SCREENS[s].name).join(", ")}: „${esc(p.msg.ro)}”`); }
@@ -793,8 +813,7 @@ function exec(a, act, ref) {
   }
   if (a.resume) {
     const sh = S.show[a.resume]; sh.state = S.t >= sh.ends ? "ended" : "live";
-    STAGE_SCREENS[a.resume].forEach(sc => { if (S.pub[sc] && S.pub[sc].msg === TPL.pause) delete S.pub[sc]; });
-    toHouston({ kind: "resume", by: act.name });
+    STAGE_SCREENS[a.resume].forEach(sc => { if (S.pub[sc] && S.pub[sc].msg.ro === TPL.pause.ro) delete S.pub[sc]; });
     S.reports.filter(r => r.zone === sh.zone && r.type === "crush").forEach(r => r.t = -999);
     S.incidents.filter(i => i.zone === sh.zone).forEach(i => i.closed = true);
     out.push(`▶ <b>${sh.name}: show reluat</b>. Ecranele revin la program.`);
@@ -905,8 +924,8 @@ function scriptReport(zone, type) { const g = S.guards.find(x => x.zone === zone
 
 // ---------- command parser (short prompts) ----------
 const ZONE_PATTERNS = [
-  ["Z10", /\bz ?10\b|exterior|\bgara\b|parcare|autobuz/g], ["Z1", /\bz ?1\b|poarta 1\b|\bp1\b/g], ["Z2", /\bz ?2\b|poarta 2\b|\bp2\b/g],
-  ["Z3", /\bz ?3\b|\barena\b/g], ["Z4", /\bz ?4\b|\bcentral( stage)?\b/g], ["Z5", /\bz ?5\b|\bfood( court)?\b|piateta|\bmancare\b/g],
+  ["Z10", /\bz ?10\b|exterior|\bgara\b|parcare|autobuz/g], ["Z1", /\bz ?1\b|poarta (1|a)\b|\bp1\b/g], ["Z2", /\bz ?2\b|poarta (2|d)\b|\bp2\b/g],
+  ["Z3", /\bz ?3\b|\barena\b|\bmain( stage)?\b|scena mare/g], ["Z4", /\bz ?4\b|\b(central|orbit)( stage)?\b/g], ["Z5", /\bz ?5\b|\bfood( court)?\b|piateta|\bmancare\b/g],
   ["Z6", /\bz ?6\b|aleea (de )?nord|\bnord\b/g], ["Z7", /\bz ?7\b|berari\w*|\bwc\b/g], ["Z8", /\bz ?8\b|atracti\w*|\bparc\b/g],
   ["Z9", /\bz ?9\b|coridor\w*/g], ["WEST", /pajist\w*|\bvest\b/g], ["BAZA", /\bbaza\b|rezerv\w*|echipa r\b/g],
 ];
@@ -1140,7 +1159,7 @@ function statusCmd(txt, act) {
     `<b>${hhmm(S.t)}</b> · ${red.length ? `🔴 ${red.map(id => `${ZONES[id].short} ${Math.round(S.z[id].pct)}%`).join(", ")}` : "🔴 nicio zonă roșie"}`,
     yel.length ? `🟡 ${yel.map(id => `${ZONES[id].short} ${Math.round(S.z[id].pct)}% (${sign(S.z[id].trend)})`).join(", ")}` : "🟡 nicio zonă galbenă",
     `👮 ${S.guards.filter(g => g.status === "post").length} pe post · ${S.guards.filter(g => g.status === "moving").length} în deplasare · ${S.guards.filter(g => g.status === "break").length} în pauză · rezervă: ${available("BAZA").length}`,
-    `🎤 Arena: ${showWord(S.show.A)} · Central: ${showWord(S.show.B)}`,
+    `🎤 Main Stage: ${showWord(S.show.A)} · Orbit: ${showWord(S.show.B)}`,
     pend.length ? `🧭 De decis: ${pend.map(s => `<b>${s.id}</b> ${esc(stripTags(s.title))}`).join("; ")}` : "🧭 Nimic de decis acum.",
   ];
   say(lines.join("<br>"), { rank: act.rank, team: act.team });
@@ -1165,7 +1184,7 @@ function whereCmd(txt, act) {
 function helpHtml() {
   const c = s => `<code data-fill="${esc(s)}">${esc(s)}</code>`;
   return `<div class="help"><b>Decizii pe propunerea curentă</b>
-  <div>${c("da")} ${c("nu")} ${c("da dar 3 paznici")} ${c("da, din rezervă")} ${c("da, fără mesaj public")} ${c("modifică: mesaj: Intrare liberă la Poarta 2")} ${c("da S4")}</div>
+  <div>${c("da")} ${c("nu")} ${c("da dar 3 paznici")} ${c("da, din rezervă")} ${c("da, fără mesaj public")} ${c("modifică: mesaj: Intrare liberă la Poarta D")} ${c("da S4")}</div>
   <b>Paza</b><div>${c("mută 2 paznici din rezervă în Z3")} ${c("mută echipa R în arena")} ${c("mută-l pe Bogdan la Z5")} ${c("pauză Horia")}</div>
   <b>Mesaje</b><div>${c("anunță șefii: verificați stațiile radio")} ${c("anunță echipa A: culoarul lateral rămâne deschis")} ${c("public Z5: Mâncare fără coadă pe aleea de nord")}</div>
   <b>Show</b><div>${c("oprește show-ul arena")} ${c("reia show-ul")}</div>
@@ -1241,7 +1260,7 @@ function buildMap() {
   svg.innerHTML = `
   <defs>${heat}<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
   <rect x="0" y="0" width="3840" height="2016" fill="#eef0f3"/>
-  <image id="official" href="https://nibiru.net/harta/harta-oficiala-2026-v2.webp" x="0" y="0" width="3840" height="2016" opacity=".95" style="display:none"/>
+  <image id="official" x="0" y="0" width="3840" height="2016" opacity=".95" style="display:none"/>
   <g id="schema">
     <rect x="3645" y="0" width="62" height="2016" fill="#f1e5cc"/>
     <rect x="3707" y="0" width="133" height="2016" fill="#9dc2e3"/><line x1="3707" y1="0" x2="3707" y2="2016" stroke="#3f88c5" stroke-width="6"/>
@@ -1265,8 +1284,8 @@ function buildMap() {
     </g>
     ${nodes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#d3d7df"/>`).join("")}
     <rect x="2390" y="1640" width="400" height="80" rx="16" fill="${COL.ink}"/>
-    <text x="2590" y="1691" text-anchor="middle" font-family="${F.mono}" font-size="28" font-weight="600" letter-spacing="4" fill="#f8f8f8">NIBIRU ARENA</text>
-    <g transform="rotate(32 3340 640)"><rect x="3175" y="602" width="330" height="76" rx="16" fill="${COL.ink}"/><text x="3340" y="650" text-anchor="middle" font-family="${F.mono}" font-size="26" font-weight="600" letter-spacing="3" fill="#f8f8f8">CENTRAL STAGE</text></g>
+    <text x="2590" y="1691" text-anchor="middle" font-family="${F.mono}" font-size="28" font-weight="600" letter-spacing="4" fill="#f8f8f8">MAIN STAGE</text>
+    <g transform="rotate(32 3340 640)"><rect x="3175" y="602" width="330" height="76" rx="16" fill="${COL.ink}"/><text x="3340" y="650" text-anchor="middle" font-family="${F.mono}" font-size="26" font-weight="600" letter-spacing="3" fill="#f8f8f8">ORBIT STAGE</text></g>
     <circle cx="2870" cy="1000" r="64" fill="#f1f2f5" stroke="#dfe2e8" stroke-width="4"/>${mlabel(2870, 1010, "PIAȚETA", { fs: 24 })}
     <rect x="3372" y="800" width="106" height="78" rx="12" fill="#f1f2f5" stroke="#dfe2e8" stroke-width="4"/>${mlabel(3425, 848, "LIDL", { fs: 24 })}
     <g transform="translate(1613,953)"><rect x="-40" y="-40" width="80" height="80" rx="16" fill="#fff" stroke="${COL.alert}" stroke-width="5"/><path d="M-8,-24 h16 v16 h16 v16 h-16 v16 h-16 v-16 h-16 v-16 h16 z" fill="${COL.alert}"/></g>
@@ -1323,7 +1342,7 @@ function renderBubbles() {
   L.innerHTML = ""; L._key = key;
   if (!key) return;
   const placed = [];
-  // same message on several screens of one zone = one bubble (e.g. Arena L/C/R)
+  // same message on several screens of one zone = one bubble (e.g. Main Stage L/C/R)
   const groups = {};
   for (const [k, p] of Object.entries(S.pub)) { const gk = p.msg.ro + "|" + SCREENS[k].zone; (groups[gk] = groups[gk] || { p, ks: [] }).ks.push(k); }
   const list = Object.values(groups).map(gp => ({ p: gp.p, n: gp.ks.length, s: { p: [gp.ks.reduce((a, k) => a + SCREENS[k].p[0], 0) / gp.ks.length, Math.min(...gp.ks.map(k => SCREENS[k].p[1]))] } })).sort((a, b) => a.s.p[0] - b.s.p[0]);
@@ -1494,7 +1513,7 @@ function renderKpis() {
     ["Pază pe post", `${post}<small>/ ${gs.length}</small>`, `rezervă ${available("BAZA").length} · ${mov} în drum · ${brk} în pauză`],
     ["De decis", `<span style="color:${pend.length ? COL.flaret : COL.okt}">${pend.length}</span>`, pend.length ? `cea mai veche: ${oldest < 90 ? oldest + " s" : Math.round(oldest / 60) + " min"}` : "nimic în așteptare"],
     ["Ordine confirmate", tot ? `<span style="color:${ok === tot ? COL.okt : COL.ink}">${Math.round(ok / tot * 100)}%</span>` : "—", tot ? (miss.length ? `lipsesc: ${miss.slice(0, 2).join(", ")}${miss.length > 2 ? " +" + (miss.length - 2) : ""}` : `toți ${tot} au confirmat`) : "niciun ordin în ultimele 15 min"],
-    ["Scene", A.state === "paused" ? `<span style="color:${COL.alertt}">Arena oprită</span>` : `Arena ${A.state === "live" ? "live" : "gata"}`, `Central ${Bs.state === "live" ? "live" : Bs.state === "paused" ? "oprită" : "gata"} · Arena până la ${hhmm(A.ends)}`],
+    ["Scene", A.state === "paused" ? `<span style="color:${COL.alertt}">Main Stage oprită</span>` : `Main Stage ${A.state === "live" ? "live" : "gata"}`, `Orbit ${Bs.state === "live" ? "live" : Bs.state === "paused" ? "oprită" : "gata"} · Main Stage până la ${hhmm(A.ends)}`],
   ];
   setHTML($("#kpis"), tiles.map(([l, v, s]) => `<div class="kpi inset"><div class="eyebrow">${l}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join(""));
 }
@@ -1635,7 +1654,7 @@ function renderLegend() {
   setHTML($("#legend"), `<span><i style="background:${LVL_COL.green}"></i>sub ${S.th.yellow}%</span><span><i style="background:${LVL_COL.yellow}"></i>${S.th.yellow}–${S.th.red}%</span><span><i style="background:${LVL_COL.red}"></i>peste ${S.th.red}%</span><span class="sep"></span><span>👮 6/7 = paznici / necesari</span><span class="sep"></span><span><i style="background:#fff;box-shadow:0 0 0 2px ${COL.ink}"></i>în drum</span><span>📣 mesaj pe ecran</span>`);
 }
 function renderLayers() {
-  const L = [["crowd", "Aglomerare"], ["guards", "Pază"], ["screens", "Ecrane"], ["official", "Harta oficială"]];
+  const L = [["crowd", "Aglomerare"], ["guards", "Pază"], ["screens", "Ecrane"]];
   $("#layers").innerHTML = L.map(([k, l]) => `<button data-layer="${k}" class="${S.layers[k] ? "on" : ""}">${l}</button>`).join("");
 }
 function renderMonitor() {
@@ -1665,6 +1684,7 @@ function loop(now) {
   const dtR = Math.min(0.5, (now - last) / 1000); last = now;
   if (S.speed > 0) { step(dtR * S.speed / 60); _dirty.all = true; }
   render(now);
+  syncHouston();
   requestAnimationFrame(loop);
 }
 
@@ -1724,16 +1744,16 @@ $("#role").addEventListener("change", e => {
 });
 function buildDemoMenu() {
   $("#demoDrop").innerHTML = `<span class="eyebrow">Sari direct la un moment</span>
-    <button data-jump="1368"><span>22:48</span>Poarta 1 se aglomerează</button>
-    <button data-jump="1399"><span>23:19</span>Arena se umple înainte de headliner</button>
-    <button data-jump="1431"><span>23:51</span>Persoane căzute la Arena</button>
+    <button data-jump="1368"><span>22:48</span>Poarta A se aglomerează</button>
+    <button data-jump="1399"><span>23:19</span>Main Stage se umple înainte de headliner</button>
+    <button data-jump="1431"><span>23:51</span>Persoane căzute la Main Stage</button>
     <button data-jump="1443"><span>00:03</span>Rotație: paznici obosiți</button>
-    <button data-jump="1484"><span>00:44</span>Pregătirea ieșirii (Arena se termină la 01:00)</button>
+    <button data-jump="1484"><span>00:44</span>Pregătirea ieșirii (Main Stage se termină la 01:00)</button>
     <hr><label><input type="checkbox" id="autoEv" ${S.autoEvents ? "checked" : ""}> Evenimente automate din scenariu</label>
     <hr><button data-jump="reset"><span>↺</span>Reset complet (22:40)</button>`;
 }
 function greet() {
-  say(`Bună seara. Urmăresc <b>11 zone</b>, <b>40 de paznici</b> și <b>10 ecrane</b> la NIBIRU.<br>Când apare ceva, îți propun o acțiune. Tu răspunzi scurt: <b>da</b>, <b>nu</b>, sau schimbi ceva: <code data-fill="da dar 3 paznici">da dar 3 paznici</code>.<br>Toate comenzile: <code data-fill="ajutor" data-send="1">ajutor</code>`, { rank: 1 });
+  say(`Bună seara. Urmăresc <b>11 zone</b>, <b>40 de paznici</b> și <b>10 ecrane</b> la Beach, Please!<br>Când apare ceva, îți propun o acțiune. Tu răspunzi scurt: <b>da</b>, <b>nu</b>, sau schimbi ceva: <code data-fill="da dar 3 paznici">da dar 3 paznici</code>.<br>Toate comenzile: <code data-fill="ajutor" data-send="1">ajutor</code>`, { rank: 1 });
 }
 function boot(reset) {
   init();

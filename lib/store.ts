@@ -75,8 +75,9 @@ const newRoom = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) 
 
 /**
  * Which room this page joins. `?room=` wins. Otherwise the room this device used last.
- * /ops never falls back to the shared "main" room: a visitor gets a private room of their own
- * (and the URL shows it), so nobody can drive someone else's night by accident.
+ * The control pages (/ops, /security) never fall back to the shared "main" room: a visitor gets
+ * a private room of their own (and the URL shows it), so nobody can drive someone else's night
+ * by accident, and opening either one first lands in the same room as the other.
  */
 function pickRoom() {
   const url = new URL(window.location.href);
@@ -86,7 +87,7 @@ function pickRoom() {
     saved = localStorage.getItem(ROOM_KEY);
   } catch {}
   let room = validRoom(asked) ? asked : null;
-  if (!room && url.pathname.startsWith("/ops")) {
+  if (!room && /^\/(ops|security)(\/|$)/.test(url.pathname)) {
     room = validRoom(saved) && saved !== "main" ? saved : newRoom();
     url.searchParams.set("room", room);
     // after this render: the router listens to history changes

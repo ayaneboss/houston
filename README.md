@@ -8,16 +8,18 @@ Live: **https://houston-app-kappa.vercel.app** (no sign-in; every visitor gets a
 
 1. Open **`/ops`** and press **▶ Play the night**. The night runs at 60× and stops at every
    decision. Or jump straight to the late headliner, the storm or the exit.
-2. Scan the QR code on the dashboard with your phone: it becomes a festival-goer's phone in
-   your room. Safety alerts are pinned in red and buzz.
+2. Press **Phone QR** in the dashboard header and scan it: your phone becomes a festival-goer's phone in
+   your room. Safety alerts (stop show, evacuation, lightning) are pinned in red, and Android
+   phones buzz.
 3. Open the LED wall and the stage screens from the dashboard header, then press **Approve**.
    Every screen updates at once, and the card shows which screens got it and how fast.
 4. When the night ends, read the **night report** (`/report`): what you sent, how fast, and
    the crowd model with and without Houston.
 5. Open the **security console** (`/security`, linked from the dashboard header). Under
-   *Scenarii demo* pick *23:51 · Persoane căzute la Arena* and confirm the stop-show card:
+   *Scenarii demo* pick *23:51 · Persoane căzute la Main Stage* and confirm the stop-show card:
    the artist's monitor says stop the music, and the pause message reaches the phones and
-   screens of your room. Type `reia show-ul` to resume and the message is withdrawn.
+   screens of your room as a red safety alert. Type `reia show-ul` to resume (or `anulează
+   ultima` to undo) and the message is withdrawn everywhere.
 
 | | With Houston | Without |
 |---|---|---|
